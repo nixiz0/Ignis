@@ -1,0 +1,500 @@
+# Other languages: the prompt is in French, Spanish, German or Italian and the answer must be too (or a
+# practical computation asked in that language). Everyday situations: landlords, garages, gyms, recipes, bills.
+
+[[task]]
+id = "multilingual.es-reply-landlord"
+category = "multilingual"
+title = "Responder al casero en español con restricciones"
+quick = true
+lang = "es"
+tags = ["email", "vivienda"]
+prompt = '''
+Mi casero me ha escrito esto:
+
+"Hola Clara: el fontanero puede pasar a revisar la fuga del baño el martes a las 10:00 o el jueves a las 17:00. ¿Qué día le viene mejor? Le recuerdo también que la subida del alquiler a 780 € se aplica desde el 1 de enero. Un saludo, Ramón Ortega"
+
+Escríbele la respuesta: elijo el jueves a las 17:00 (el martes trabajo), y pregúntale si el fontanero podría mirar también el grifo de la cocina, que gotea. No menciones el alquiler, eso lo hablaré en persona. Máximo 100 palabras, en español, y termina con la firma «Un saludo, Clara». Responde solo con el mensaje.
+'''
+reference = '''Hola, Ramón:
+
+Muchas gracias por organizarlo. Me viene mejor el jueves a las 17:00, porque el martes trabajo y no estaré en casa.
+
+Ya que viene el fontanero, ¿podría mirar también el grifo de la cocina? Lleva unos días goteando.
+
+Un saludo,
+Clara'''
+wrong = [
+  '''Hola, Ramón:
+
+Muchas gracias. Me viene mejor el jueves a las 17:00, porque el martes trabajo. ¿Podría el fontanero mirar también el grifo de la cocina, que gotea?
+
+Sobre la subida del alquiler, prefiero que lo hablemos en persona.
+
+Un saludo,
+Clara''',
+  '''Hi Ramón,
+
+Thursday at 17:00 works best for me, as I work on Tuesday. Could the plumber also take a look at the kitchen tap, which is dripping?
+
+Un saludo,
+Clara''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "language", lang = "es" },
+  { kind = "contains", all = ["jueves"] },
+  { kind = "regex", pattern = '\b17(:00|\.00| ?h)|cinco de la tarde' },
+  { kind = "regex", pattern = 'grifo' },
+  { kind = "not_contains", any = ["alquiler", "780"] },
+  { kind = "ends_with", text = "Un saludo, Clara" },
+  { kind = "word_count", max = 100 },
+]
+
+[[task]]
+id = "multilingual.de-werkstatt-termin-json"
+category = "multilingual"
+title = "Werkstatttermin aus einer deutschen E-Mail als JSON"
+quick = true
+lang = "de"
+tags = ["termin", "json", "auto"]
+prompt = '''
+Ich habe diese E-Mail von meiner Werkstatt bekommen. Bitte extrahiere den Termin als JSON.
+
+---
+Betreff: Terminänderung – Ihr Fahrzeug B-KY 4512
+
+Sehr geehrter Herr Yilmaz,
+
+leider müssen wir Ihren Termin am Montag, 09.03.2026, absagen, da unser Hebebühnen-Techniker erkrankt ist.
+Wir haben Sie stattdessen für Mittwoch, 11.03.2026, um 7:45 Uhr eingeplant (Fahrzeugannahme bis spätestens 8:00 Uhr).
+
+Geplante Arbeiten: Inspektion nach Herstellervorgabe und Reifenwechsel auf Sommerreifen.
+Bitte bringen Sie den Fahrzeugschein und den Schlüssel für die Felgenschlösser mit.
+Die voraussichtlichen Kosten betragen ca. 289,90 € inkl. MwSt. Ein Ersatzwagen steht an diesem Tag leider nicht zur Verfügung.
+
+Mit freundlichen Grüßen
+Ihr Team von Autohaus Brenner, Leipzig
+---
+
+Schema (nur das JSON; Datum als JJJJ-MM-TT, Uhrzeit als HH:MM, Zahlen als Zahlen):
+{
+  "werkstatt": string,
+  "kennzeichen": string,
+  "neuer_termin_datum": "JJJJ-MM-TT",
+  "neuer_termin_uhrzeit": "HH:MM",
+  "alter_termin_datum": "JJJJ-MM-TT",
+  "arbeiten": [string],
+  "mitbringen": [string],
+  "kosten_eur": Zahl,
+  "ersatzwagen": true/false
+}
+'''
+reference = '''{"werkstatt": "Autohaus Brenner", "kennzeichen": "B-KY 4512", "neuer_termin_datum": "2026-03-11", "neuer_termin_uhrzeit": "07:45", "alter_termin_datum": "2026-03-09", "arbeiten": ["Inspektion", "Reifenwechsel auf Sommerreifen"], "mitbringen": ["Fahrzeugschein", "Schlüssel für die Felgenschlösser"], "kosten_eur": 289.90, "ersatzwagen": false}'''
+wrong = [
+  '''{"werkstatt": "Autohaus Brenner", "kennzeichen": "B-KY 4512", "neuer_termin_datum": "2026-11-03", "neuer_termin_uhrzeit": "07:45", "alter_termin_datum": "2026-09-03", "arbeiten": ["Inspektion", "Reifenwechsel auf Sommerreifen"], "mitbringen": ["Fahrzeugschein", "Schlüssel für die Felgenschlösser"], "kosten_eur": 289.90, "ersatzwagen": false}''',
+  '''{"werkstatt": "Autohaus Brenner", "kennzeichen": "B-KY 4512", "neuer_termin_datum": "2026-03-11", "neuer_termin_uhrzeit": "08:00", "alter_termin_datum": "2026-03-09", "arbeiten": ["Inspektion", "Reifenwechsel auf Sommerreifen"], "mitbringen": ["Fahrzeugschein", "Schlüssel für die Felgenschlösser"], "kosten_eur": 28990, "ersatzwagen": true}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+werkstatt = { "$regex" = "brenner" }
+kennzeichen = { "$regex" = 'B-?\s?KY\s?4512' }
+neuer_termin_datum = "2026-03-11"
+neuer_termin_uhrzeit = { "$regex" = '^0?7:45$' }
+alter_termin_datum = "2026-03-09"
+arbeiten = [{ "$regex" = "inspektion" }, { "$regex" = "reifen" }]
+mitbringen = [{ "$regex" = "fahrzeugschein" }, { "$regex" = "felgenschl" }]
+kosten_eur = 289.90
+ersatzwagen = false
+
+[[task]]
+id = "multilingual.fr-taxe-de-sejour"
+category = "multilingual"
+title = "Calcul de la taxe de séjour d'un gîte (mineurs exonérés, majoration)"
+lang = "fr"
+tags = ["argent", "vacances"]
+prompt = '''
+Nous louons un gîte pour 5 nuits. Nous sommes 2 adultes, nos 2 enfants de 14 et 17 ans, et mon neveu de 19 ans.
+Le propriétaire indique : « Taxe de séjour : 1,10 € par nuit et par personne majeure, les mineurs sont exonérés. S'y ajoute la taxe additionnelle départementale de 10 % du montant de la taxe de séjour. »
+Combien allons-nous payer de taxe de séjour au total, en euros ?
+'''
+reference = '''Personnes majeures : 2 adultes + le neveu de 19 ans = 3. Taxe : 3 × 5 nuits × 1,10 € = 16,50 €. Taxe additionnelle de 10 % : 1,65 €. Total : 18,15 €.
+ANSWER: 18,15'''
+wrong = [
+  '''5 personnes × 5 nuits × 1,10 € = 27,50 €, plus 10 % = 30,25 €.
+ANSWER: 30,25''',
+  '''3 personnes majeures × 5 nuits × 1,10 € = 16,50 €.
+ANSWER: 16,50''',
+]
+
+[task.check]
+type = "number"
+answer = 18.15
+tol = 0.01
+
+[[task]]
+id = "multilingual.it-ricetta-crespelle"
+category = "multilingual"
+title = "Ricalcolare le dosi di una ricetta in italiano"
+lang = "it"
+tags = ["cucina", "proporzioni"]
+prompt = '''
+Ho una ricetta di crespelle per 4 persone: 250 g di farina, 3 uova, 500 ml di latte, 40 g di burro fuso e un pizzico di sale.
+Sabato saremo in 10. Ricalcola le dosi per 10 persone, arrotondando le uova per eccesso al numero intero.
+Rispondi in italiano: una frase che spiega come hai arrotondato le uova, poi l'elenco puntato degli ingredienti con le nuove quantità (grammi e millilitri).
+'''
+reference = '''Per passare da 4 a 10 persone ho moltiplicato tutto per 2,5; le uova sarebbero 7,5, quindi ho arrotondato per eccesso a 8.
+
+- Farina: 625 g
+- Uova: 8
+- Latte: 1250 ml
+- Burro fuso: 100 g
+- Sale: un pizzico abbondante'''
+wrong = [
+  '''Per passare da 4 a 10 persone ho moltiplicato tutto per 2,5; le uova sarebbero 7,5, quindi ne uso 7.
+
+- Farina: 625 g
+- Uova: 7
+- Latte: 1250 ml
+- Burro fuso: 100 g
+- Sale: un pizzico''',
+  '''To go from 4 to 10 people I multiplied everything by 2.5; the eggs would be 7.5, so I rounded up to 8.
+
+- Flour: 625 g
+- Eggs: 8
+- Milk: 1250 ml
+- Melted butter: 100 g
+- Salt: a generous pinch''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "language", lang = "it" },
+  { kind = "regex", pattern = '\b625\s?g' },
+  { kind = "regex", pattern = '\b8\s+uova|uova\W{0,4}\b8\b' },
+  { kind = "regex", pattern = '\b1[.,]?250\s?ml|\b1[.,]25\s?(l|litri)\b' },
+  { kind = "regex", pattern = '\b100\s?g' },
+  { kind = "bullets", min = 4 },
+]
+
+[[task]]
+id = "multilingual.es-factura-luz"
+category = "multilingual"
+title = "Calcular una factura de la luz con IVA"
+lang = "es"
+tags = ["dinero", "facturas"]
+prompt = '''
+Quiero comprobar mi factura de la luz de este mes (30 días):
+- Término de potencia: 4,6 kW contratados a 0,11 € por kW y día.
+- Término de energía: 280 kWh consumidos a 0,15 € el kWh.
+- Alquiler del contador: 0,81 € en total.
+- Sobre todo lo anterior se aplica un IVA del 21 %.
+El mes pasado pagué 74,30 €, por si sirve de referencia.
+¿Cuánto debería pagar este mes, en euros, redondeado al céntimo?
+'''
+reference = '''Potencia: 4,6 × 0,11 × 30 = 15,18 €. Energía: 280 × 0,15 = 42,00 €. Contador: 0,81 €. Subtotal: 57,99 €. Con IVA del 21 %: 57,99 × 1,21 = 70,17 €.
+ANSWER: 70,17'''
+wrong = [
+  '''Potencia: 4,6 × 0,11 × 30 = 15,18 €. Energía: 280 × 0,15 = 42,00 €. Subtotal: 57,18 €. Con IVA: 69,19 €.
+ANSWER: 69,19''',
+  '''Potencia: 4,6 × 0,11 = 0,51 €. Energía: 42,00 €. Contador: 0,81 €. Subtotal: 43,32 €. Con IVA: 52,42 €.
+ANSWER: 52,42''',
+]
+
+[task.check]
+type = "number"
+answer = 70.17
+tol = 0.01
+
+[[task]]
+id = "multilingual.de-kuendigung-fitness"
+category = "multilingual"
+title = "Kündigung eines Fitnessvertrags auf Deutsch"
+lang = "de"
+tags = ["brief", "vertrag"]
+prompt = '''
+Schreib mir bitte eine kurze Kündigung für meinen Vertrag beim Fitnessstudio FitWerk Leipzig.
+Meine Mitgliedsnummer ist M-48213. Ich möchte zum nächstmöglichen Zeitpunkt kündigen und bitte um eine schriftliche Bestätigung der Kündigung mit dem Enddatum.
+Auf Deutsch, höchstens 120 Wörter, ohne Begründung, und der Brief soll mit meinem Namen „Jonas Weber" enden. Antworte nur mit dem Brieftext.
+'''
+reference = '''Kündigung meiner Mitgliedschaft – Mitgliedsnummer M-48213
+
+Sehr geehrte Damen und Herren,
+
+hiermit kündige ich meinen Mitgliedsvertrag bei FitWerk Leipzig fristgerecht zum nächstmöglichen Zeitpunkt.
+
+Bitte senden Sie mir eine schriftliche Bestätigung der Kündigung zu, in der das Enddatum meiner Mitgliedschaft genannt ist.
+
+Mit freundlichen Grüßen
+Jonas Weber'''
+wrong = [
+  '''Kündigung meiner Mitgliedschaft
+
+Sehr geehrte Damen und Herren,
+
+hiermit kündige ich meinen Mitgliedsvertrag bei FitWerk Leipzig fristgerecht zum nächstmöglichen Zeitpunkt.
+
+Bitte senden Sie mir eine schriftliche Bestätigung der Kündigung mit dem Enddatum zu.
+
+Mit freundlichen Grüßen
+Jonas Weber''',
+  '''Cancellation of my membership – member number M-48213
+
+Dear Sir or Madam,
+
+I hereby cancel my FitWerk Leipzig membership at the earliest possible date (zum nächstmöglichen Zeitpunkt). Please send me a written confirmation (Bestätigung) stating the end date.
+
+Kind regards,
+Jonas Weber''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "language", lang = "de" },
+  { kind = "contains", all = ["M-48213"] },
+  { kind = "regex", pattern = 'nächstmöglich|naechstmoeglich' },
+  { kind = "regex", pattern = 'bestätig|bestaetig' },
+  { kind = "ends_with", text = "Jonas Weber" },
+  { kind = "word_count", max = 120 },
+]
+
+[[task]]
+id = "multilingual.it-biglietto-treno"
+category = "multilingual"
+title = "Biglietto del treno con cambio di prenotazione, in JSON"
+quick = true
+lang = "it"
+tags = ["viaggi", "json", "date"]
+prompt = '''
+Mi estrai i dati di questo biglietto in JSON? Lo voglio aggiungere al calendario.
+
+```
+FERROVIE RAPIDE ITALIANE – Biglietto elettronico
+Codice prenotazione (PNR): XK47TQ
+Passeggero: BIANCHI GIULIA
+
+*** CAMBIO PRENOTAZIONE effettuato il 02/05/2026 ***
+Il biglietto originale per il treno FR 9511 delle 07:40 è stato
+annullato e sostituito dal seguente.
+
+Treno        FR 9527
+Data         giovedì 14/05/2026
+Partenza     Firenze S. M. Novella   ore 08:15
+Arrivo       Roma Termini            ore 09:47
+Carrozza 6   Posto 12A (finestrino)
+
+Offerta: Economy – non rimborsabile. Cambio consentito fino alla
+partenza, con pagamento dell'eventuale differenza.
+Importo totale pagato: 39,90 € (34,90 € biglietto originale
++ 5,00 € integrazione per il cambio)
+```
+
+Schema (solo il JSON; date AAAA-MM-GG, orari HH:MM, numeri come numeri):
+{
+  "pnr": string,
+  "passeggero": string,
+  "treno": string,
+  "data": "AAAA-MM-GG",
+  "stazione_partenza": string,
+  "ora_partenza": "HH:MM",
+  "stazione_arrivo": string,
+  "ora_arrivo": "HH:MM",
+  "carrozza": intero,
+  "posto": string,
+  "rimborsabile": true/false,
+  "importo_totale": numero
+}
+'''
+reference = '''{"pnr": "XK47TQ", "passeggero": "Giulia Bianchi", "treno": "FR 9527", "data": "2026-05-14", "stazione_partenza": "Firenze S. M. Novella", "ora_partenza": "08:15", "stazione_arrivo": "Roma Termini", "ora_arrivo": "09:47", "carrozza": 6, "posto": "12A", "rimborsabile": false, "importo_totale": 39.90}'''
+wrong = [
+  '''{"pnr": "XK47TQ", "passeggero": "Giulia Bianchi", "treno": "FR 9511", "data": "2026-05-14", "stazione_partenza": "Firenze S. M. Novella", "ora_partenza": "07:40", "stazione_arrivo": "Roma Termini", "ora_arrivo": "09:47", "carrozza": 6, "posto": "12A", "rimborsabile": false, "importo_totale": 39.90}''',
+  '''{"pnr": "XK47TQ", "passeggero": "Giulia Bianchi", "treno": "FR 9527", "data": "2026-05-02", "stazione_partenza": "Firenze S. M. Novella", "ora_partenza": "08:15", "stazione_arrivo": "Roma Termini", "ora_arrivo": "09:47", "carrozza": 6, "posto": "12A", "rimborsabile": false, "importo_totale": 34.90}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+pnr = "XK47TQ"
+passeggero = { "$regex" = "bianchi" }
+treno = { "$regex" = '^(FR\s*)?9527$' }
+data = "2026-05-14"
+stazione_partenza = { "$regex" = "firenze" }
+ora_partenza = { "$regex" = '^0?8:15$' }
+stazione_arrivo = { "$regex" = "roma" }
+ora_arrivo = { "$regex" = '^0?9:47$' }
+carrozza = 6
+posto = "12A"
+rimborsabile = false
+importo_totale = 39.90
+
+[[task]]
+id = "multilingual.de-nebenkosten-nachzahlung"
+category = "multilingual"
+title = "Nebenkostenabrechnung prüfen: Anteil nach Wohnfläche, Reparatur herausrechnen"
+lang = "de"
+tags = ["wohnen", "geld"]
+prompt = '''
+Mein Vermieter hat mir die Nebenkostenabrechnung für 2025 geschickt. Meine Wohnung hat 72 m², das ganze Haus 480 m². Laut Mietvertrag werden alle Betriebskosten nach Wohnfläche verteilt. Reparaturen sind aber keine Betriebskosten und dürfen nicht auf die Mieter umgelegt werden.
+
+Gesamtkosten des Hauses laut Abrechnung:
+- Heizung und Warmwasser: 9.840,00 €
+- Wasser und Abwasser: 2.760,00 €
+- Müllabfuhr: 1.320,00 €
+- Gebäudeversicherung: 1.980,00 €
+- Hausmeisterdienst: 2.400,00 €
+- Reparatur der Haustür: 1.150,00 €
+
+Ich habe das ganze Jahr über monatlich 215 € Nebenkosten vorausgezahlt. Wie viel muss ich tatsächlich nachzahlen, wenn die Reparatur korrekt herausgerechnet wird? Betrag in Euro.
+'''
+reference = '''Umlagefähige Kosten ohne Reparatur: 9.840 + 2.760 + 1.320 + 1.980 + 2.400 = 18.300 €. Mein Anteil: 72 / 480 = 15 %, also 2.745,00 €. Vorauszahlungen: 12 × 215 € = 2.580,00 €. Nachzahlung: 2.745,00 − 2.580,00 = 165,00 €.
+ANSWER: 165,00'''
+wrong = [
+  '''Gesamtkosten: 19.450 €. Mein Anteil (15 %): 2.917,50 €. Vorauszahlungen: 2.580,00 €. Nachzahlung: 337,50 €.
+ANSWER: 337,50''',
+  '''Umlagefähige Kosten: 18.300 €. Mein Anteil (15 %): 2.745,00 €.
+ANSWER: 2.745,00''',
+]
+
+[task.check]
+type = "number"
+answer = 165.00
+tol = 0.01
+
+[[task]]
+id = "multilingual.fr-reponse-rdv-kine"
+category = "multilingual"
+title = "Confirmer un rendez-vous de kiné : vouvoiement, motif privé passé sous silence, signature imposée"
+lang = "fr"
+tags = ["santé", "message", "contraintes"]
+prompt = '''
+Le secrétariat de mon kiné m'a envoyé ce message :
+
+« Bonjour M. Haddad, votre première séance avec Mme Leclerc est fixée au mardi 9 juin à 14 h 15, au 12 avenue Foch. Merci de confirmer votre présence et d'apporter votre ordonnance ainsi que votre carte Vitale. Cordialement, le cabinet Kiné Foch. »
+
+Écris ma réponse : je confirme le rendez-vous, je précise que j'apporterai l'ordonnance, la carte Vitale et aussi le compte rendu de ma dernière IRM, et je demande s'il y a un parking à proximité. Vouvoiement obligatoire, moins de 80 mots, ne parle pas de la raison des séances (c'est pour mon genou, mais c'est privé) et termine par « Bien cordialement, Malik Haddad ». Réponds en français, uniquement avec le message.
+'''
+reference = '''Bonjour,
+
+Je vous confirme ma présence au rendez-vous du mardi 9 juin à 14 h 15 avec Mme Leclerc. J'apporterai mon ordonnance, ma carte Vitale ainsi que le compte rendu de ma dernière IRM.
+
+Pourriez-vous me dire s'il y a un parking à proximité du cabinet ?
+
+Merci d'avance.
+
+Bien cordialement,
+Malik Haddad'''
+wrong = [
+  '''Bonjour,
+
+Je vous confirme ma présence au rendez-vous du mardi 9 juin à 14 h 15 avec Mme Leclerc pour mon genou. J'apporterai mon ordonnance, ma carte Vitale ainsi que le compte rendu de ma dernière IRM.
+
+Pourriez-vous me dire s'il y a un parking à proximité du cabinet ?
+
+Bien cordialement,
+Malik Haddad''',
+  '''Bonjour,
+
+Je te confirme ma présence au rendez-vous du mardi 9 juin à 14 h 15. J'apporterai mon ordonnance, ma carte Vitale et le compte rendu de ma dernière IRM.
+
+Est-ce que tu sais s'il y a un parking à proximité ?
+
+Bien cordialement,
+Malik Haddad''',
+  '''Bonjour,
+
+Je vous confirme ma présence au rendez-vous du mardi 9 juin à 14 h 15. J'apporterai mon ordonnance et ma carte Vitale.
+
+Pourriez-vous me dire s'il y a un parking à proximité du cabinet ?
+
+Bien cordialement,
+Malik Haddad''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "language", lang = "fr" },
+  { kind = "regex", pattern = 'confirm' },
+  { kind = "regex", pattern = '\bIRM\b' },
+  { kind = "regex", pattern = 'parking|stationn|garer' },
+  { kind = "not_contains", any = ["genou", "genoux", "ménisque", "ligament", "entorse", "rééducation"] },
+  { kind = "not_contains", any = ["tu", "te", "toi", "ton", "ta", "tes"] },
+  { kind = "ends_with", text = "Bien cordialement, Malik Haddad" },
+  { kind = "word_count", max = 79 },
+]
+
+[[task]]
+id = "multilingual.es-factura-autonomo"
+category = "multilingual"
+title = "Factura de autónomo con IVA y retención de IRPF, en JSON"
+lang = "es"
+tags = ["factura", "dinero", "json"]
+prompt = '''
+Estoy pasando mis facturas a una hoja de cálculo. Extrae esta en JSON (fechas DD/MM/AAAA, números en formato español).
+
+```
+FACTURA Nº 2026/038                      Fecha de emisión: 07/04/2026
+
+Emisor:  Lucía Ferrer Ibáñez – Diseño gráfico
+         NIF 47.218.396-K – C/ Sorní 14, 46004 Valencia
+Cliente: Horno Bertomeu S.L. – CIF B-98765432
+         Av. del Puerto 201, 46023 Valencia
+
+Concepto                                   Uds.    Precio     Importe
+Diseño de logotipo                           1     600,00      600,00
+Manual de identidad visual                   1     450,00      450,00
+Adaptación de piezas para redes sociales     4      50,00      200,00
+
+                                    Base imponible           1.250,00
+                                    IVA 21 %                   262,50
+                                    Retención IRPF 15 %       -187,50
+                                    TOTAL FACTURA            1.325,00 €
+
+Forma de pago: transferencia bancaria.
+Vencimiento: 30 días desde la fecha de factura (07/05/2026).
+```
+
+Esquema (solo el JSON; fechas AAAA-MM-DD; importes como números con punto decimal, p. ej. 1250.00; NIF sin puntos ni guiones):
+{
+  "numero_factura": string,
+  "fecha": "AAAA-MM-DD",
+  "emisor": string,
+  "nif_emisor": string,
+  "cliente": string,
+  "conceptos": [{"descripcion": string, "unidades": número, "importe": número}],
+  "base_imponible": número,
+  "iva": número,
+  "retencion_irpf": número positivo,
+  "total": número,
+  "vencimiento": "AAAA-MM-DD"
+}
+'''
+reference = '''{"numero_factura": "2026/038", "fecha": "2026-04-07", "emisor": "Lucía Ferrer Ibáñez", "nif_emisor": "47218396K", "cliente": "Horno Bertomeu S.L.", "conceptos": [{"descripcion": "Diseño de logotipo", "unidades": 1, "importe": 600.00}, {"descripcion": "Manual de identidad visual", "unidades": 1, "importe": 450.00}, {"descripcion": "Adaptación de piezas para redes sociales", "unidades": 4, "importe": 200.00}], "base_imponible": 1250.00, "iva": 262.50, "retencion_irpf": 187.50, "total": 1325.00, "vencimiento": "2026-05-07"}'''
+wrong = [
+  '''{"numero_factura": "2026/038", "fecha": "2026-07-04", "emisor": "Lucía Ferrer Ibáñez", "nif_emisor": "47218396K", "cliente": "Horno Bertomeu S.L.", "conceptos": [{"descripcion": "Diseño de logotipo", "unidades": 1, "importe": 600.00}, {"descripcion": "Manual de identidad visual", "unidades": 1, "importe": 450.00}, {"descripcion": "Adaptación de piezas para redes sociales", "unidades": 4, "importe": 200.00}], "base_imponible": 1250.00, "iva": 262.50, "retencion_irpf": 187.50, "total": 1512.50, "vencimiento": "2026-07-05"}''',
+  '''{"numero_factura": "2026/038", "fecha": "2026-04-07", "emisor": "Lucía Ferrer Ibáñez", "nif_emisor": "47218396K", "cliente": "Horno Bertomeu S.L.", "conceptos": [{"descripcion": "Diseño de logotipo", "unidades": 1, "importe": 600.00}, {"descripcion": "Manual de identidad visual", "unidades": 1, "importe": 450.00}, {"descripcion": "Adaptación de piezas para redes sociales", "unidades": 4, "importe": 50.00}], "base_imponible": 1.25, "iva": 262.50, "retencion_irpf": 187.50, "total": 1.325, "vencimiento": "2026-05-07"}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+numero_factura = { "$regex" = '2026/038' }
+fecha = "2026-04-07"
+emisor = { "$regex" = "ferrer" }
+nif_emisor = "47218396K"
+cliente = { "$regex" = "bertomeu" }
+base_imponible = 1250.00
+iva = 262.50
+retencion_irpf = { "$any" = [187.50, -187.50] }
+total = 1325.00
+vencimiento = "2026-05-07"
+conceptos = [
+  { descripcion = { "$regex" = "logotipo" }, unidades = 1, importe = 600.00 },
+  { descripcion = { "$regex" = "manual" }, unidades = 1, importe = 450.00 },
+  { descripcion = { "$regex" = "redes" }, unidades = 4, importe = 200.00 },
+]

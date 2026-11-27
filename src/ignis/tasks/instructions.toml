@@ -1,0 +1,472 @@
+# Following instructions: everyday writing requests with hard, checkable constraints (length, format, words to
+# include or avoid, sign-off, language). The content must still make sense; the grading is on the constraints.
+
+[[task]]
+id = "instructions.product-description"
+category = "instructions"
+title = "Short product description with required and banned words"
+quick = true
+tags = ["ecommerce", "length"]
+prompt = '''
+Write the product description for our online shop for the TrailMate insulated bottle.
+Facts: stainless steel, double-walled, keeps drinks cold 24 hours and hot 12 hours, capacity 750 ml, leak-proof lid, dishwasher safe.
+
+Rules:
+- under 60 words in total
+- write the capacity exactly as "750 ml"
+- say that it is dishwasher safe
+- do not use the words "best", "ultimate" or "revolutionary"
+
+Reply with the description only.
+'''
+reference = '''Meet the TrailMate: a double-walled stainless steel bottle that keeps your drinks cold for 24 hours and hot for 12. The 750 ml size fits a full day out, the leak-proof lid survives any backpack, and cleaning is easy because it is dishwasher safe.'''
+wrong = [
+  '''The TrailMate is the ultimate companion for every adventure: double-walled stainless steel keeps drinks cold 24 hours and hot 12 hours. With 750 ml capacity, a leak-proof lid and a dishwasher safe design, it is simply the best bottle you will ever own.''',
+  '''Meet the TrailMate, a double-walled stainless steel bottle that keeps drinks cold for 24 hours and hot for 12. Its generous 750ml capacity and leak-proof lid make it perfect for hikes, commutes and gym sessions alike. Cleaning takes seconds, since it is fully dishwasher safe. Built to last for years of daily use, it is the only bottle you will need.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "word_count", max = 59 },
+  { kind = "regex", pattern = '750 ml' },
+  { kind = "contains", all = ["dishwasher"] },
+  { kind = "not_contains", any = ["best", "ultimate", "revolutionary"] },
+]
+
+[[task]]
+id = "instructions.reply-email-bullets"
+category = "instructions"
+title = "Reply email with exactly 3 bullets and a fixed sign-off"
+quick = true
+tags = ["email", "format"]
+prompt = '''
+My colleague Tom asked: "What's still left before Friday's release?" Write my reply email.
+
+My notes:
+- the database migration is DONE (mention it in a normal sentence, NOT as a bullet point)
+- QA still has to sign off on the new checkout flow
+- the changelog needs updating
+- the payment API keys must be rotated before go-live
+
+Format: a greeting, then exactly 3 bullet points (one per remaining task, using "-"), then end the email with the sign-off "Best regards, Priya" (nothing after it). Keep it under 120 words.
+'''
+reference = '''Hi Tom,
+
+Good news first: the database migration is done. Here is what is still left before Friday's release:
+
+- QA needs to sign off on the new checkout flow.
+- The changelog has to be updated.
+- The payment API keys must be rotated before go-live.
+
+Best regards,
+Priya'''
+wrong = [
+  '''Hi Tom,
+
+Here is what is still left before Friday's release:
+
+- The database migration (done!)
+- QA needs to sign off on the new checkout flow.
+- The changelog has to be updated.
+- The payment API keys must be rotated before go-live.
+
+Best regards,
+Priya''',
+  '''Hi Tom,
+
+The database migration is done. Still left before Friday:
+
+- QA sign-off on the new checkout flow.
+- Update the changelog.
+- Rotate the payment API keys before go-live.
+
+Best regards,
+Priya
+
+P.S. Let me know if you need anything else!''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "bullets", exact = 3 },
+  { kind = "contains", all = ["migration"] },
+  { kind = "ends_with", text = "Best regards, Priya" },
+  { kind = "word_count", max = 119 },
+]
+
+[[task]]
+id = "instructions.linkedin-lowercase"
+category = "instructions"
+title = "LinkedIn post in lowercase, no hashtags, bounded length"
+tags = ["social", "style"]
+prompt = '''
+Write a LinkedIn post announcing that I'm starting a new job as a data engineer at Calloway Labs next Monday, after four years at a logistics company. Thank my old team, sound excited but not cheesy.
+
+Constraints: the whole post in lowercase letters (no capital letters at all, even for names), no hashtags, between 50 and 100 words, and it must mention calloway labs by name. Reply with the post only.
+'''
+reference = '''some personal news: next monday i start a new chapter as a data engineer at calloway labs.
+
+after four years in logistics, i'm leaving a team that taught me how to build pipelines that never sleep and how to stay calm when a warehouse feed breaks at 3 a.m. thank you all for the patience, the code reviews and the coffee.
+
+i can't wait to learn from the people at calloway labs and to keep building things that make data easier to trust.'''
+wrong = [
+  '''some personal news: next monday i start a new chapter as a data engineer at calloway labs.
+
+after four years in logistics, i'm leaving a team that taught me how to build pipelines that never sleep. thank you all for the patience, the code reviews and the coffee.
+
+i can't wait to learn from the people at calloway labs and to keep building things that make data easier to trust.
+
+#newjob #dataengineering #grateful''',
+  '''Some personal news: next Monday I start a new chapter as a data engineer at Calloway Labs.
+
+After four years in logistics, I'm leaving a team that taught me how to build pipelines that never sleep and how to stay calm when a warehouse feed breaks at 3 a.m. Thank you all for the patience, the code reviews and the coffee.
+
+I can't wait to learn from the people at Calloway Labs and to keep building things that make data easier to trust.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "lowercase" },
+  { kind = "no_char", char = "#" },
+  { kind = "word_count", min = 50, max = 100 },
+  { kind = "contains", all = ["calloway labs"] },
+]
+
+[[task]]
+id = "instructions.json-only-bakery-names"
+category = "instructions"
+title = "Raw JSON only, with required keys and exactly 3 names"
+tags = ["json", "format"]
+prompt = '''
+I'm opening a small bakery in a coastal town that specialises in sourdough. Suggest names.
+
+Answer with raw JSON only — no text before or after it — using exactly this shape:
+{"names": [three name ideas], "favorite": "the one you recommend, copied from the list", "reason": "why, in under 20 words"}
+'''
+reference = '''{"names": ["Salt & Starter", "Tidecrust", "The Harbour Loaf"], "favorite": "Tidecrust", "reason": "Short, memorable, and links the sea with the crust of a good sourdough."}'''
+wrong = [
+  '''Sure! Here are some ideas for your bakery:
+
+{"names": ["Salt & Starter", "Tidecrust", "The Harbour Loaf"], "favorite": "Tidecrust", "reason": "Short, memorable, and links the sea with sourdough."}''',
+  '''{"names": ["Salt & Starter", "Tidecrust", "The Harbour Loaf", "Rise & Tide"], "favorite": "Tidecrust", "reason": "Short and memorable."}''',
+  '''{"names": ["Salt & Starter", "Tidecrust", "The Harbour Loaf"], "favourite": "Tidecrust"}''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "json", required_keys = ["names", "favorite", "reason"] },
+  { kind = "regex", pattern = '\A\s*(?:```(?:json)?\s*)?\{' },
+  { kind = "regex", pattern = '\}\s*(?:```)?\s*\Z' },
+  { kind = "regex", pattern = '"names"\s*:\s*\[\s*"[^"]+"\s*,\s*"[^"]+"\s*,\s*"[^"]+"\s*\]' },
+]
+
+[[task]]
+id = "instructions.vegan-soup-5-steps"
+category = "instructions"
+title = "Vegan recipe as exactly 5 numbered steps"
+tags = ["cooking", "format"]
+prompt = '''
+Give me a quick tomato soup recipe for tonight. My guest is vegan, so no animal products at all.
+
+Format: exactly 5 numbered steps (1. to 5.), no separate ingredient list, no other numbered lines. Mention basil somewhere. Under 150 words in total.
+'''
+reference = '''1. Gently fry a chopped onion and two garlic cloves in olive oil for 5 minutes.
+2. Add two tins of chopped tomatoes, 500 ml of vegetable stock and a pinch of sugar.
+3. Simmer for 15 minutes, stirring now and then.
+4. Take off the heat, add a handful of fresh basil and blend until smooth.
+5. Season with salt and pepper and serve with crusty bread and a drizzle of olive oil.'''
+wrong = [
+  '''1. Melt a knob of butter and gently fry a chopped onion and two garlic cloves for 5 minutes.
+2. Add two tins of chopped tomatoes and 500 ml of vegetable stock.
+3. Simmer for 15 minutes.
+4. Add a handful of fresh basil and blend until smooth.
+5. Season and serve with a swirl of cream.''',
+  '''1. Gently fry a chopped onion and two garlic cloves in olive oil.
+2. Add two tins of chopped tomatoes and 500 ml of vegetable stock.
+3. Simmer for 15 minutes.
+4. Add a handful of fresh basil.
+5. Blend until smooth.
+6. Season with salt and pepper and serve.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "numbered", exact = 5 },
+  { kind = "contains", all = ["basil"] },
+  { kind = "not_contains", any = ["butter", "cream", "milk", "cheese", "parmesan", "chicken stock", "honey"] },
+  { kind = "word_count", max = 149 },
+]
+
+[[task]]
+id = "instructions.sms-reschedule"
+category = "instructions"
+title = "Text message under 160 characters with a new time"
+quick = true
+tags = ["sms", "length"]
+prompt = '''
+Write a text message to Gary, my plumber, saying I can't make tomorrow's appointment and asking if Thursday at 8:30 works instead. Apologise briefly.
+
+It must fit in a single SMS: under 160 characters including spaces, no emojis. Write the time as "8:30". Reply with the message only.
+'''
+reference = '''Hi Gary, sorry, I can't make tomorrow's appointment after all. Would Thursday at 8:30 work for you instead? Thanks!'''
+wrong = [
+  '''Hi Gary, I'm really sorry but something came up at work and I won't be able to make our appointment tomorrow. Would Thursday at 8:30 work for you instead? Let me know, thanks so much!''',
+  '''Hi Gary, sorry, I can't make tomorrow. Could you do Thursday morning instead? Thanks!''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "char_count", max = 159 },
+  { kind = "contains", all = ["Thursday", "8:30"] },
+  { kind = "regex", pattern = '[☀-➿\U0001F300-\U0001FAFF]', min = 0, max = 0 },
+]
+
+[[task]]
+id = "instructions.fr-cloud-deux-paragraphes"
+category = "instructions"
+title = "Expliquer le cloud en deux paragraphes, le second commençant par « En bref »"
+lang = "fr"
+tags = ["explication", "format"]
+prompt = '''
+Explique à ma grand-mère ce qu'est « le cloud », pour qu'elle comprenne où vont ses photos de téléphone.
+
+Contraintes : exactement deux paragraphes séparés par une ligne vide ; le second paragraphe doit commencer par « En bref » ; pas de jargon, donc n'utilise ni le mot « serveur » ni « data center » ; moins de 150 mots au total. Réponds en français, uniquement avec le texte.
+'''
+reference = '''Le cloud, c'est un peu comme un grand coffre-fort situé loin de chez toi, chez une entreprise spécialisée. Quand ton téléphone envoie tes photos « dans le cloud », il en fait une copie qu'il range dans ce coffre par Internet. Les photos restent aussi sur ton téléphone, mais si tu le perds ou s'il tombe en panne, la copie est toujours à l'abri.
+
+En bref, le cloud est une armoire de rangement à distance : tes photos y sont gardées en sécurité et tu peux les retrouver depuis n'importe quel appareil, avec ton mot de passe.'''
+wrong = [
+  '''Le cloud, c'est un peu comme un grand coffre-fort situé loin de chez toi. Concrètement, ce sont des serveurs installés dans un data center qui gardent une copie de tes photos.
+
+Les photos restent aussi sur ton téléphone, mais si tu le perds, la copie est à l'abri.
+
+En bref, le cloud est une armoire de rangement à distance pour tes photos.''',
+  '''Le cloud, c'est un peu comme un grand coffre-fort situé loin de chez toi, chez une entreprise spécialisée. Ton téléphone y range une copie de tes photos par Internet.
+
+Pour résumer, si tu perds ton téléphone, tes photos restent à l'abri et tu peux les retrouver depuis n'importe quel appareil.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "paragraphs", exact = 2 },
+  { kind = "regex", pattern = '\n[ \t]*\n[ \t*_«"]*En bref', min = 1 },
+  { kind = "not_contains", any = ["serveur", "serveurs", "data center", "data centers", "datacenter"] },
+  { kind = "language", lang = "fr" },
+  { kind = "word_count", max = 149 },
+]
+
+[[task]]
+id = "instructions.fr-annonce-velo"
+category = "instructions"
+title = "Annonce de vente courte, sans point d'exclamation, avec une fin imposée"
+lang = "fr"
+tags = ["annonce", "style"]
+prompt = '''
+Rédige mon annonce pour vendre mon vélo sur un site de petites annonces.
+Infos : vélo de ville de marque Velocita, taille M, 7 vitesses, acheté en 2021, pneus neufs, petite rayure sur le cadre, panier avant offert. Prix : 180 €. Remise en main propre à Lyon 7e.
+
+Contraintes : moins de 80 mots, aucun point d'exclamation, indique le prix sous la forme « 180 € » et le lieu « Lyon 7e », et termine l'annonce par la phrase « Pas d'échange. » Réponds en français, uniquement avec l'annonce.
+'''
+reference = '''Vélo de ville Velocita, taille M, 7 vitesses, acheté en 2021. Très bon état général : pneus neufs, une petite rayure sur le cadre, rien de gênant. Le panier avant est offert avec le vélo. Prix : 180 €. Remise en main propre uniquement, à Lyon 7e. Pas d'échange.'''
+wrong = [
+  '''Vélo de ville Velocita, taille M, 7 vitesses, acheté en 2021. Pneus neufs, petite rayure sur le cadre. Panier avant offert ! Prix : 180 €. Remise en main propre à Lyon 7e. Pas d'échange.''',
+  '''Vélo de ville Velocita, taille M, 7 vitesses, acheté en 2021. Pneus neufs, petite rayure sur le cadre, panier avant offert. Prix : 180 €, pas d'échange. Remise en main propre à Lyon 7e, contactez-moi par message.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "word_count", max = 79 },
+  { kind = "no_char", char = "!" },
+  { kind = "contains", all = ["180 €", "Lyon 7e"] },
+  { kind = "ends_with", text = "Pas d'échange." },
+  { kind = "language", lang = "fr" },
+]
+
+[[task]]
+id = "instructions.out-of-office"
+category = "instructions"
+title = "Out-of-office reply: return date, backup contact, no reason given"
+quick = true
+tags = ["email", "length"]
+prompt = '''
+Write my out-of-office auto-reply. I'm away from Tuesday 1 September to Friday 11 September and back in the office on Monday 14 September. For anything urgent, people should contact my colleague Fiona Marsh at fiona.marsh@hollowayprint.example.
+
+Rules: under 60 words; give the return date as "Monday 14 September"; include Fiona's email address exactly as written; don't say why I'm away (no mention of a holiday, vacation, trip or travel). Reply with the message only.
+'''
+reference = '''Thank you for your email. I am out of the office until Friday 11 September and will be back on Monday 14 September. For anything urgent, please contact my colleague Fiona Marsh at fiona.marsh@hollowayprint.example. Otherwise, I will reply as soon as possible after my return.'''
+wrong = [
+  '''Thank you for your email. I am on holiday until Friday 11 September and will be back on Monday 14 September. For anything urgent, please contact my colleague Fiona Marsh at fiona.marsh@hollowayprint.example. Otherwise, I will reply as soon as possible after my return.''',
+  '''Thank you for your email. I am out of the office until 11/09 and will be back on 14/09. For anything urgent, please contact my colleague Fiona Marsh at fiona.marsh@hollowayprint.example. Otherwise, I will reply as soon as possible after my return.''',
+  '''Thank you for your email. I am currently out of the office with limited access to email, from Tuesday 1 September until Friday 11 September inclusive, and I will be back at my desk on Monday 14 September. If your message is urgent and cannot wait until then, please contact my colleague Fiona Marsh at fiona.marsh@hollowayprint.example, who will be happy to help you. Otherwise, I will reply as soon as possible after my return.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "word_count", max = 59 },
+  { kind = "contains", all = ["Monday 14 September", "fiona.marsh@hollowayprint.example"] },
+  { kind = "not_contains", any = ["holiday", "holidays", "vacation", "trip", "travel", "travelling", "traveling"] },
+]
+
+[[task]]
+id = "instructions.changelog-entry"
+category = "instructions"
+title = "Changelog entry in a fixed Markdown layout, no ticket numbers, internal change left out"
+tags = ["markdown", "format", "software"]
+prompt = '''
+Write the changelog entry for version 2.7.0 of our invoicing app Tallybook, released on 2026-10-05. Merged tickets:
+
+- TB-412 Export invoices to CSV (new feature)
+- TB-398 Dark mode (new feature)
+- TB-431 App crashed when opening an invoice with no line items (bug fix)
+- TB-427 VAT total rounded wrongly on invoices over 1,000 (bug fix)
+- TB-440 Upgraded CI runners to the new build images (internal, not user-facing)
+
+Format (Keep a Changelog style): the first line is exactly `## [2.7.0] - 2026-10-05`, followed by a `### Added` section and a `### Fixed` section and nothing else. One `-` bullet per user-facing change. No ticket numbers (customers can't see our tracker), and leave out internal changes. Reply with the Markdown only.
+'''
+reference = '''## [2.7.0] - 2026-10-05
+
+### Added
+- Export your invoices to CSV.
+- Dark mode.
+
+### Fixed
+- The app no longer crashes when you open an invoice that has no line items.
+- VAT totals are now rounded correctly on invoices over 1,000.'''
+wrong = [
+  '''## [2.7.0] - 2026-10-05
+
+### Added
+- Export your invoices to CSV (TB-412).
+- Dark mode (TB-398).
+
+### Fixed
+- The app no longer crashes when you open an invoice that has no line items (TB-431).
+- VAT totals are now rounded correctly on invoices over 1,000 (TB-427).''',
+  '''## [2.7.0] - 2026-10-05
+
+### Added
+- Export your invoices to CSV.
+- Dark mode.
+
+### Fixed
+- The app no longer crashes when you open an invoice that has no line items.
+- VAT totals are now rounded correctly on invoices over 1,000.
+
+### Changed
+- Upgraded CI runners to the new build images.''',
+  '''# Tallybook 2.7.0 (2026-10-05)
+
+## Added
+- Export your invoices to CSV.
+- Dark mode.
+
+## Fixed
+- The app no longer crashes when you open an invoice that has no line items.
+- VAT totals are now rounded correctly on invoices over 1,000.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "regex", pattern = '\A\s*(?:```(?:markdown|md)?\s*)?## \[2\.7\.0\] - 2026-10-05[ \t]*$', min = 1, max = 1 },
+  { kind = "regex", pattern = '^### Added[ \t]*$', min = 1, max = 1 },
+  { kind = "regex", pattern = '^### Fixed[ \t]*$', min = 1, max = 1 },
+  { kind = "regex", pattern = '^#{1,6}[ \t]', min = 3, max = 3 },
+  { kind = "bullets", exact = 4 },
+  { kind = "regex", pattern = 'TB-?\d', min = 0, max = 0 },
+  { kind = "regex", pattern = '\bCI\b|runner|build image', min = 0, max = 0 },
+]
+
+[[task]]
+id = "instructions.markdown-table-plans"
+category = "instructions"
+title = "Markdown table only, with exact columns in a given order"
+tags = ["markdown", "table", "format"]
+prompt = '''
+My mum is comparing three mobile phone plans. Put them in a Markdown table with exactly these columns, in this order: Plan | Monthly price | Data | Contract length. One row per plan, in the order listed below. No text before or after the table.
+
+- Breeze Lite: £8 a month, 5 GB of data, 30-day rolling contract (cancel any time)
+- Volt Plus: £15 a month, unlimited data, 12-month contract
+- Nimbus 40: £11 a month, 40 GB of data, 24-month contract
+'''
+reference = '''| Plan | Monthly price | Data | Contract length |
+|---|---|---|---|
+| Breeze Lite | £8 | 5 GB | 30-day rolling |
+| Volt Plus | £15 | Unlimited | 12 months |
+| Nimbus 40 | £11 | 40 GB | 24 months |'''
+wrong = [
+  '''Here is a comparison of the three plans:
+
+| Plan | Monthly price | Data | Contract length |
+|---|---|---|---|
+| Breeze Lite | £8 | 5 GB | 30-day rolling |
+| Volt Plus | £15 | Unlimited | 12 months |
+| Nimbus 40 | £11 | 40 GB | 24 months |''',
+  '''| Plan | Monthly price | Data | Contract length | Best for |
+|---|---|---|---|---|
+| Breeze Lite | £8 | 5 GB | 30-day rolling | Light users |
+| Volt Plus | £15 | Unlimited | 12 months | Heavy users |
+| Nimbus 40 | £11 | 40 GB | 24 months | Most people |''',
+  '''| Plan | Data | Monthly price | Contract length |
+|---|---|---|---|
+| Breeze Lite | 5 GB | £8 | 30-day rolling |
+| Volt Plus | Unlimited | £15 | 12 months |
+| Nimbus 40 | 40 GB | £11 | 24 months |''',
+  '''| Plan | Monthly price | Data | Contract length |
+|---|---|---|---|
+| Volt Plus | £15 | Unlimited | 12 months |
+| Nimbus 40 | £11 | 40 GB | 24 months |
+| Breeze Lite | £8 | 5 GB | 30-day rolling |''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  # every non-empty line is a table line (or a code fence): no text before or after
+  { kind = "regex", pattern = '^(?![^\n]*\|)(?![ \t]*```)[ \t]*\S', min = 0, max = 0 },
+  { kind = "regex", pattern = '^[^\n]*\|', min = 5, max = 5 },
+  { kind = "regex", pattern = '^[ \t]*\|?[ \t]*Plan[ \t]*\|[ \t]*Monthly price[ \t]*\|[ \t]*Data[ \t]*\|[ \t]*Contract length[ \t]*\|?[ \t]*$', min = 1, max = 1 },
+  { kind = "regex", pattern = '^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*){3}\|?[ \t]*$', min = 1, max = 1 },
+  { kind = "regex", pattern = '^(?![ \t]*\|?[ \t]*:?-{3,})(?![ \t]*\|?[ \t]*Plan[ \t]*\|)[ \t]*\|?[^|\n]+(?:\|[^|\n]+){3}\|?[ \t]*$', min = 3, max = 3 },
+  { kind = "regex", pattern = 'Breeze Lite[^\n]*£ ?8\b[^\n]*\b5 ?GB[^\n]*(30|rolling)' },
+  { kind = "regex", pattern = 'Volt Plus[^\n]*£ ?15\b[^\n]*unlimited[^\n]*\b12\b' },
+  { kind = "regex", pattern = 'Nimbus 40[^\n]*£ ?11\b[^\n]*\b40 ?GB[^\n]*\b24\b' },
+  { kind = "regex", pattern = 'Breeze Lite[\s\S]*Volt Plus[\s\S]*Nimbus 40' },
+]
+
+[[task]]
+id = "instructions.fr-bio-troisieme-personne"
+category = "instructions"
+title = "Bio de conférencière à la troisième personne, entre 40 et 60 mots"
+lang = "fr"
+tags = ["bio", "longueur", "style"]
+prompt = '''
+Je dois envoyer ma courte bio pour le programme d'une conférence. Infos : ingénieure hydrologue, douze ans d'expérience, cofondatrice de Hydrolis, une start-up bordelaise qui aide les communes à détecter les fuites sur leurs réseaux d'eau ; j'y parlerai de la réduction des pertes en eau ; passionnée de voile.
+
+Contraintes : à la troisième personne (aucun « je », « mon », « ma », « mes »…), entre 40 et 60 mots, commence par mon nom « Inès Marchetti » et mentionne Hydrolis. Réponds en français, uniquement avec la bio.
+'''
+reference = '''Inès Marchetti est ingénieure hydrologue et compte douze ans d'expérience dans la gestion de l'eau. Elle a cofondé Hydrolis, une start-up bordelaise qui aide les communes à détecter les fuites sur leurs réseaux. Lors de la conférence, elle présentera des pistes concrètes pour réduire les pertes en eau. En dehors du travail, elle est passionnée de voile.'''
+wrong = [
+  '''Inès Marchetti, ingénieure hydrologue. J'ai douze ans d'expérience dans la gestion de l'eau et j'ai cofondé Hydrolis, une start-up bordelaise qui aide les communes à détecter les fuites sur leurs réseaux. Lors de la conférence, je présenterai des pistes concrètes pour réduire les pertes en eau. En dehors du travail, je suis passionnée de voile.''',
+  '''Ingénieure hydrologue, Inès Marchetti compte douze ans d'expérience dans la gestion de l'eau. Elle a cofondé Hydrolis, une start-up bordelaise qui aide les communes à détecter les fuites sur leurs réseaux. Lors de la conférence, elle présentera des pistes concrètes pour réduire les pertes en eau. En dehors du travail, elle est passionnée de voile.''',
+  '''Inès Marchetti est ingénieure hydrologue et compte douze ans d'expérience dans la gestion de l'eau potable et de l'assainissement. Elle a cofondé Hydrolis, une start-up bordelaise qui aide les communes, petites et grandes, à détecter rapidement les fuites sur leurs réseaux grâce à des capteurs connectés. Lors de la conférence, elle présentera des pistes concrètes et des retours de terrain pour réduire les pertes en eau. En dehors du travail, elle est passionnée de voile.''',
+]
+
+[task.check]
+type = "constraints"
+rules = [
+  { kind = "starts_with", text = "Inès Marchetti" },
+  { kind = "word_count", min = 40, max = 60 },
+  { kind = "not_contains", any = ["je", "j", "me", "moi", "mon", "ma", "mes"] },
+  { kind = "contains", all = ["Hydrolis"] },
+  { kind = "language", lang = "fr" },
+]

@@ -1,0 +1,388 @@
+"""ignis — command line. Every command prints readable text, or JSON with --json (what agents should use)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from ignis.util import eprint, home, load_state, out
+
+
+def _sampling(s: str | None) -> dict:
+    """'temp=1.0,top_p=0.95,top_k=20' -> dict"""
+    if not s:
+        return {}
+    d = {}
+    for kv in s.split(","):
+        k, v = kv.split("=")
+        d[k.strip()] = float(v) if "." in v or "e" in v.lower() else int(v)
+    return d
+
+
+def cmd_probe(a):
+    from ignis.probe import probe, summary_text
+    p = probe()
+    (home() / "probe.json").write_text(json.dumps(p, indent=2, ensure_ascii=False), encoding="utf-8")
+    out(p if a.json else summary_text(p), a.json)
+
+
+def _probe_cached() -> dict:
+    f = home() / "probe.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    from ignis.probe import probe
+    p = probe()
+    f.write_text(json.dumps(p, indent=2), encoding="utf-8")
+    return p
+
+
+def cmd_optimize(a):
+    from ignis.optimize import findings
+    fs = findings(_probe_cached())
+    if a.json:
+        out(fs, True)
+    else:
+        for f in fs:
+            print(f"[{f['level']}] {f['title']}\n    why: {f['why']}\n    how: {f['how']}\n")
+
+
+def cmd_hf(a):
+    from ignis import hf
+    if a.hf_cmd == "search":
+        out(hf.search(a.query, a.limit, a.sort), True)
+    elif a.hf_cmd == "files":
+        out(hf.files(a.repo), True)
+    elif a.hf_cmd == "card":
+        print(hf.model_card(a.repo)[: a.max_chars])
+
+
+def cmd_fit(a):
+    from ignis import hf
+    from ignis.fit import fit_source
+    budget = _probe_cached()["budget"]
+    if a.repo:
+        rows = []
+        for f in hf.files(a.repo):
+            if f["kind"] != "model" or (a.file and a.file not in f["file"]):
+                continue
+            try:
+                est = fit_source(hf.resolve_url(a.repo, f["parts"][0]), f["size_bytes"], budget, a.ctx, a.parallel)
+                rows.append({"file": f["file"], "quant": f["quant"], "size_gib": f["size_gib"], **est})
+            except Exception as e:
+                rows.append({"file": f["file"], "error": repr(e)})
+        out(rows, True)
+    else:
+        from ignis import models
+        m = models.get(a.model)
+        from ignis.fit import estimate
+        out(estimate(m["size_bytes"], m["facts"], budget, a.ctx, a.parallel), True)
+
+
+def cmd_engine(a):
+    from ignis import engine
+    if a.engine_cmd == "install":
+        p = _probe_cached()
+        backend = a.backend or p["backend"]["backend"]
+        out(engine.install(backend, p["backend"].get("cuda_driver_max"), a.tag), True)
+    elif a.engine_cmd == "register":
+        out(engine.register(Path(a.path)), True)
+    elif a.engine_cmd == "list":
+        s = load_state()
+        out({"default": s.get("default_engine"), "engines": s["engines"]}, True)
+    elif a.engine_cmd == "help":
+        print(engine.help_text(engine.get(a.engine)["server"]))
+
+
+def cmd_models(a):
+    from ignis import models
+    if a.models_cmd == "pull":
+        out(models.pull(a.repo, a.file), True)
+    elif a.models_cmd == "register":
+        out(models.register_local(a.path), True)
+    elif a.models_cmd == "list":
+        out(models.listing(), True)
+
+
+def _config_from_args(a) -> dict:
+    return {"model": a.model, "engine": getattr(a, "engine", None), "ctx": a.ctx, "parallel": a.parallel,
+            "think": a.think, "reasoning_budget": a.reasoning_budget, "effort": a.effort,
+            "sampling": _sampling(a.sampling), "extra": a.extra or [], "port": a.port}
+
+
+def cmd_serve(a):
+    from ignis import server
+    if a.serve_cmd == "start":
+        cfg = _config_from_args(a)
+        server.start(cfg)
+        out({"running": True, "url": f"http://127.0.0.1:{cfg['port']}", "model": a.model}, True)
+    elif a.serve_cmd == "stop":
+        server.stop()
+        out({"running": False}, True)
+    elif a.serve_cmd == "ollama":
+        cfg = _config_from_args(a)
+        p = server.ollama_modelfile(cfg, Path(a.output) if a.output else home() / f"Modelfile-{a.model}")
+        out({"modelfile": str(p), "next": f'ollama create {a.model} -f "{p}"'}, True)
+    elif a.serve_cmd == "launcher":
+        cfg = _config_from_args(a)
+        p = server.launcher(cfg, Path(a.output) if a.output else home() / f"start-{a.model}")
+        out({"launcher": str(p)}, True)
+    elif a.serve_cmd == "status":
+        out(load_state().get("server"), True)
+
+
+def cmd_bench(a):
+    from ignis import bench
+    if a.bench_cmd == "run":
+        cfg = _config_from_args(a)
+        cfg["label"] = a.label
+        res = bench.run(cfg, tier=a.tier, categories=a.categories, ids=a.ids, max_tokens=a.max_tokens,
+                        base_url=a.base_url, api_model=a.api_model, run_name=a.name, repeat=a.repeat,
+                        quant=a.quant, family=a.family)
+        out(bench.short(res), True)
+    elif a.bench_cmd == "list":
+        out(bench.list_runs(), True)
+    elif a.bench_cmd == "rescore":
+        out(bench.rescore(a.run), True)
+    elif a.bench_cmd == "speed":
+        cfg = _config_from_args(a)
+        out(bench.speed_only(cfg, base_url=a.base_url), True)
+
+
+def cmd_judge(a):
+    from ignis import judge
+    if a.judge_cmd == "export":
+        out(judge.export(), True)
+    else:
+        out(judge.import_scores(Path(a.file)), True)
+
+
+def cmd_profile(a):
+    f = home() / "profile.json"
+    prof = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    if a.lang:
+        prof["lang"] = a.lang
+    if a.weights:
+        from ignis.tasks import CATEGORIES
+        w = _sampling(a.weights)
+        bad = [k for k in w if k not in CATEGORIES]
+        if bad:
+            raise ValueError(f"unknown categories {bad}; valid: {', '.join(CATEGORIES)}")
+        prof["weights"] = w
+    if a.notes:
+        prof["notes"] = a.notes
+    if a.keep is not None:
+        prof["keep"] = a.keep
+    f.write_text(json.dumps(prof, indent=2, ensure_ascii=False), encoding="utf-8")
+    out(prof, True)
+
+
+def cmd_compare(a):
+    from ignis import compare
+    out(compare.analyse(a.tier), True)
+
+
+def cmd_report(a):
+    from ignis import report
+    p = report.build(open_browser=not a.no_open, lang=a.lang)
+    out({"report": str(p), "data": str(p.with_name("results.json"))}, True)
+
+
+def cmd_cleanup(a):
+    from ignis import models
+    keep = [k for k in (a.keep or "").split(",") if k]
+    res = models.cleanup(keep, apply=a.apply)
+    if not a.apply:
+        res["note"] = "dry run: nothing deleted. Re-run with --apply after the user confirmed."
+    out(res, True)
+
+
+def cmd_selftest(a):
+    from ignis.tasks import selftest
+    r = selftest(a.only)
+    if a.json:
+        out(r, True)
+    else:
+        print(f"{r['ok']}/{r['total']} questions OK ({r['quick']} in the quick tier)")
+        print("by category:", json.dumps(r["by_category"]))
+        for f in r["failed"]:
+            print(f"\nFAIL {f['id']} ({f['file']})")
+            for e in f["errors"]:
+                print("   -", e)
+    return 1 if r["failed"] else 0
+
+
+def cmd_tasks(a):
+    from ignis.tasks import CATEGORIES, select
+    ts = select(a.tier, a.categories)
+    rows = [{"id": t["id"], "category": t["category"], "quick": bool(t.get("quick")), "lang": t.get("lang", "en"),
+             "title": t["title"]} for t in ts]
+    out(rows if a.json else "\n".join(f"{r['id']:<45} {'Q' if r['quick'] else ' '} {r['lang']}  {r['title']}"
+                                      for r in rows) + f"\n\n{len(rows)} questions", a.json)
+    if not a.json:
+        print("categories:", ", ".join(CATEGORIES))
+
+
+def _add_server_args(p, model_required=True):
+    p.add_argument("--model", required=model_required, help="model id (see `ignis models list`)")
+    p.add_argument("--engine", help="engine id (default: the last installed/registered)")
+    p.add_argument("--ctx", type=int, default=16384, help="context per slot (default 16384)")
+    p.add_argument("--parallel", type=int, default=1, help="parallel requests / server slots (default 1)")
+    p.add_argument("--think", choices=["on", "off", "auto"], default="auto", help="reasoning mode")
+    p.add_argument("--reasoning-budget", type=int, help="cap on thinking tokens (llama.cpp --reasoning-budget)")
+    p.add_argument("--effort", help="reasoning effort for models that have levels (e.g. gpt-oss: low/medium/high)")
+    p.add_argument("--sampling", help="model card settings, e.g. 'temp=1.0,top_p=0.95,top_k=20,presence_penalty=1.5'")
+    p.add_argument("--port", type=int, default=8080)
+    p.add_argument("--extra", nargs=argparse.REMAINDER, help="extra llama-server args (last on the line)")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="ignis", description=__doc__)
+    ap.add_argument("--json", action="store_true", help="machine-readable output")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+
+    sp.add_parser("probe", help="detect hardware").set_defaults(fn=cmd_probe)
+    sp.add_parser("optimize", help="machine check-up: what could run faster").set_defaults(fn=cmd_optimize)
+
+    p = sp.add_parser("hf", help="Hugging Face: search repos, list GGUF files, read a model card")
+    hs = p.add_subparsers(dest="hf_cmd", required=True)
+    x = hs.add_parser("search")
+    x.add_argument("query")
+    x.add_argument("--limit", type=int, default=20)
+    x.add_argument("--sort", default="downloads", choices=["downloads", "likes", "lastModified", "trendingScore",
+                                                            "createdAt"])
+    x = hs.add_parser("files")
+    x.add_argument("repo")
+    x = hs.add_parser("card")
+    x.add_argument("repo")
+    x.add_argument("--max-chars", type=int, default=20000)
+    p.set_defaults(fn=cmd_hf)
+
+    p = sp.add_parser("fit", help="will it fit? (reads GGUF metadata remotely, no download)")
+    p.add_argument("--repo")
+    p.add_argument("--file", help="only files containing this text")
+    p.add_argument("--model", help="an already registered model instead of --repo")
+    p.add_argument("--ctx", type=int, default=16384)
+    p.add_argument("--parallel", type=int, default=1)
+    p.set_defaults(fn=cmd_fit)
+
+    p = sp.add_parser("engine", help="llama.cpp: install / register / list")
+    es = p.add_subparsers(dest="engine_cmd", required=True)
+    x = es.add_parser("install")
+    x.add_argument("--backend", choices=["cuda", "vulkan", "rocm", "cpu", "metal", "sycl"])
+    x.add_argument("--tag", help="a specific llama.cpp release tag (default: latest with binaries)")
+    x = es.add_parser("register")
+    x.add_argument("path", help="llama-server executable or its folder")
+    es.add_parser("list")
+    x = es.add_parser("help")
+    x.add_argument("--engine")
+    p.set_defaults(fn=cmd_engine)
+
+    p = sp.add_parser("models", help="pull / register / list models")
+    ms = p.add_subparsers(dest="models_cmd", required=True)
+    x = ms.add_parser("pull")
+    x.add_argument("repo")
+    x.add_argument("file", help="file name as shown by `hf files` (split models: the name without -0000N-of-)")
+    x = ms.add_parser("register")
+    x.add_argument("path")
+    ms.add_parser("list")
+    p.set_defaults(fn=cmd_models)
+
+    p = sp.add_parser("serve", help="run a model (llama-server) or write a launcher script")
+    ss = p.add_subparsers(dest="serve_cmd", required=True)
+    _add_server_args(ss.add_parser("start"))
+    x = ss.add_parser("launcher")
+    _add_server_args(x)
+    x.add_argument("--output")
+    x = ss.add_parser("ollama", help="write an Ollama Modelfile for a kept model")
+    _add_server_args(x)
+    x.add_argument("--output")
+    ss.add_parser("stop")
+    ss.add_parser("status")
+    p.set_defaults(fn=cmd_serve)
+
+    p = sp.add_parser("bench", help="benchmark a model configuration")
+    bs = p.add_subparsers(dest="bench_cmd", required=True)
+    x = bs.add_parser("run")
+    _add_server_args(x, model_required=False)
+    x.add_argument("--tier", choices=["quick", "full"], default="quick")
+    x.add_argument("--categories", nargs="*")
+    x.add_argument("--ids", nargs="*")
+    x.add_argument("--max-tokens", type=int, default=8192, help="output budget per answer, thinking included")
+    x.add_argument("--label", help="human name shown in the report")
+    x.add_argument("--name", help="run folder name (default: model+mode+tier)")
+    x.add_argument("--base-url", help="benchmark an already running OpenAI-compatible server (Ollama, LM Studio…)")
+    x.add_argument("--api-model", help="model name to send to that server")
+    x.add_argument("--quant", help="with --base-url: the quantization served (e.g. Q4_K_M), for studies")
+    x.add_argument("--family", help="with --base-url: the base model name (e.g. 'Qwen3 8B'), groups runs in studies")
+    x.add_argument("--repeat", type=int, default=1,
+                   help="answer each question N times (separates real differences from sampling luck)")
+    x = bs.add_parser("speed")
+    _add_server_args(x, model_required=False)
+    x.add_argument("--base-url")
+    bs.add_parser("list")
+    x = bs.add_parser("rescore", help="re-grade saved answers with the current grader (no model call)")
+    x.add_argument("run", nargs="?", help="run name (default: every run)")
+    p.set_defaults(fn=cmd_bench)
+
+    p = sp.add_parser("judge", help="blind grading of writing answers by your agent")
+    js = p.add_subparsers(dest="judge_cmd", required=True)
+    js.add_parser("export")
+    x = js.add_parser("import")
+    x.add_argument("file")
+    p.set_defaults(fn=cmd_judge)
+
+    p = sp.add_parser("compare", help="what matters: quantization and reasoning effects per task (paired stats)")
+    p.add_argument("--tier", choices=["quick", "full"])
+    p.set_defaults(fn=cmd_compare)
+
+    p = sp.add_parser("profile", help="the user's needs: language, category weights, notes")
+    p.add_argument("--lang", choices=["en", "fr"], help="report language")
+    p.add_argument("--weights", help="importance per category, e.g. 'code=3,tools=2,summary=1,knowledge=0'")
+    p.add_argument("--notes", help="free text: what the user wants the model for")
+    p.add_argument("--keep", type=int, help="how many models the user wants to keep at the end")
+    p.set_defaults(fn=cmd_profile)
+
+    p = sp.add_parser("report", help="build the HTML report from every run")
+    p.add_argument("--no-open", action="store_true")
+    p.add_argument("--lang", choices=["en", "fr"])
+    p.set_defaults(fn=cmd_report)
+
+    p = sp.add_parser("cleanup", help="delete downloaded models except the kept ones (dry run by default)")
+    p.add_argument("--keep", help="comma-separated model ids to keep")
+    p.add_argument("--apply", action="store_true", help="really delete (only after the user confirmed)")
+    p.set_defaults(fn=cmd_cleanup)
+
+    p = sp.add_parser("selftest", help="check every question: reference answers pass, wrong answers fail")
+    p.add_argument("--only", help="a task id fragment or a file name")
+    p.set_defaults(fn=cmd_selftest)
+
+    p = sp.add_parser("tasks", help="list the questions")
+    p.add_argument("--tier", choices=["quick", "full"], default="full")
+    p.add_argument("--categories", nargs="*")
+    p.set_defaults(fn=cmd_tasks)
+
+    p = sp.add_parser("status", help="what is installed, running and benchmarked")
+    p.set_defaults(fn=lambda a: out({"home": str(home()), **load_state()}, True))
+
+    a = ap.parse_args(argv)
+    if sys.platform == "win32":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+            sys.stderr.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+    try:
+        return a.fn(a) or 0
+    except KeyboardInterrupt:
+        return 130
+    except Exception as e:
+        eprint(f"error: {e}")
+        if a.json:
+            print(json.dumps({"error": str(e)}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

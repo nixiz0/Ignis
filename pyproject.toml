@@ -1,0 +1,18 @@
+[project]
+name = "ignis"
+version = "0.1.0"
+description = "Plug your AI agent in: it inspects your machine, finds the newest open-weight models, installs them, benchmarks them on YOUR hardware and keeps the best."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []  # standard library only, on purpose: works anywhere Python runs
+
+[project.scripts]
+ignis = "ignis.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ignis"]

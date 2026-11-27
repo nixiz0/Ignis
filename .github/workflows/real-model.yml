@@ -1,0 +1,41 @@
+name: Real model (new-user journey)
+
+# The whole path a new user takes, for real: official llama.cpp CPU build, a tiny model from Hugging Face,
+# remote fit check, benchmark, report, cleanup. Weekly (llama.cpp and Hugging Face change) and on demand.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      IGNIS_HOME: ${{ github.workspace }}/ignis-home
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run ignis probe
+      - name: Install llama.cpp (CPU build)
+        run: uv run ignis --json engine install --backend cpu
+      - name: Fit check before download (remote GGUF header)
+        run: uv run ignis --json fit --repo unsloth/Qwen3-0.6B-GGUF --file Q4_K_M.gguf
+      - name: Download a tiny model
+        run: uv run ignis --json models pull unsloth/Qwen3-0.6B-GGUF Qwen3-0.6B-Q4_K_M.gguf
+      - name: Benchmark (quick tier, thinking off)
+        run: >
+          uv run ignis --json bench run --model qwen3-0.6b-q4_k_m --think off
+          --sampling "temp=0.7,top_p=0.8,top_k=20" --tier quick --label "Qwen3 0.6B · Q4_K_M · CPU"
+      - name: Report and analysis
+        run: |
+          uv run ignis report --no-open
+          uv run ignis --json compare
+      - name: Cleanup (dry run, then apply)
+        run: |
+          uv run ignis --json cleanup
+          uv run ignis --json cleanup --apply
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ignis-report
+          path: ignis-home/report/

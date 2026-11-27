@@ -1,0 +1,1382 @@
+# Code: real-world functions, executed against tests. Standard library only.
+
+[[task]]
+id = "code.parse-duration"
+category = "code"
+title = "Parse human durations like '1h30' into minutes"
+quick = true
+tags = ["parsing"]
+prompt = '''
+Write a Python function `parse_duration(text: str) -> int` that converts a human-written duration into a number of minutes.
+It must accept inputs like: "1h30", "1h 30min", "90min", "2h", "45 min", "1 h 05", "0h45", "3H" (case-insensitive, spaces optional).
+A bare number with no unit means minutes ("20" -> 20). Raise ValueError for anything else (e.g. "", "abc", "1h70", "h30").
+Minutes after an hour value must be between 0 and 59.
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+import re
+
+def parse_duration(text: str) -> int:
+    t = text.strip().lower().replace(" ", "")
+    if not t:
+        raise ValueError("empty")
+    m = re.fullmatch(r"(\d+)h(?:(\d+)(?:min|m)?)?", t)
+    if m:
+        h = int(m.group(1))
+        mins = int(m.group(2)) if m.group(2) else 0
+        if mins > 59:
+            raise ValueError("minutes out of range")
+        return h * 60 + mins
+    m = re.fullmatch(r"(\d+)(?:min|m)?", t)
+    if m:
+        return int(m.group(1))
+    raise ValueError(f"cannot parse {text!r}")
+```
+'''
+wrong = ['''
+```python
+def parse_duration(text):
+    text = text.lower().replace(" ", "")
+    if "h" in text:
+        h, m = text.split("h")
+        m = m.replace("min", "")
+        return int(h) * 60 + (int(m) if m else 0)
+    return int(text.replace("min", ""))
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+assert parse_duration("1h30") == 90
+assert parse_duration("1h 30min") == 90
+assert parse_duration("90min") == 90
+assert parse_duration("2h") == 120
+assert parse_duration("45 min") == 45
+assert parse_duration("1 h 05") == 65
+assert parse_duration("0h45") == 45
+assert parse_duration("3H") == 180
+assert parse_duration("20") == 20
+for bad in ["", "abc", "1h70", "h30", "1h30h"]:
+    try:
+        parse_duration(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"should reject {bad!r}")
+'''
+
+[[task]]
+id = "code.iban-check"
+category = "code"
+title = "Validate an IBAN with the mod-97 checksum"
+quick = true
+tags = ["validation", "finance"]
+prompt = '''
+Write a Python function `is_valid_iban(value: str) -> bool` for a payment form.
+Rules:
+- Ignore all whitespace (users paste "FR14 2004 1010 ..." with spaces) and accept lowercase letters.
+- After removing whitespace, the IBAN must be 15 to 34 characters long, contain only letters A-Z and digits,
+  start with 2 letters (country code) followed by 2 digits (check digits).
+- Checksum: move the first 4 characters to the end, replace every letter by two digits (A=10, B=11, ..., Z=35),
+  read the result as an integer: it must be congruent to 1 modulo 97.
+- Return True or False; never raise, whatever the input (empty string, punctuation, etc.).
+You do not need to check country-specific lengths.
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+def is_valid_iban(value: str) -> bool:
+    s = "".join(value.split()).upper()
+    if not (15 <= len(s) <= 34):
+        return False
+    if not (s.isascii() and s.isalnum()):
+        return False
+    if not (s[:2].isalpha() and s[2:4].isdigit()):
+        return False
+    r = s[4:] + s[:4]
+    digits = "".join(str(int(c, 36)) for c in r)
+    return int(digits) % 97 == 1
+```
+'''
+wrong = ['''
+```python
+def is_valid_iban(value: str) -> bool:
+    s = value.replace(" ", "").upper()
+    digits = "".join(str(ord(c) - 55) if c.isalpha() else c for c in s)
+    try:
+        return int(digits) % 97 == 1
+    except ValueError:
+        return False
+```
+''', '''
+```python
+def is_valid_iban(value):
+    s = value.replace(" ", "")
+    if len(s) < 15 or len(s) > 34:
+        return False
+    r = s[4:] + s[:4]
+    digits = "".join(str(ord(c) - 55) if c.isalpha() else c for c in r)
+    return int(digits) % 97 == 1
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+good = ["FR1420041010050500013M02606", "DE89 3704 0044 0532 0130 00", "be68 5390 0754 7034",
+        "NL91ABNA0417164300", "  IT60 X054 2811 1010 0000 0123 456 ", "ES91\t2100 0418 4502 0005 1332"]
+for g in good:
+    assert is_valid_iban(g) is True, g
+bad = ["FR1420041010050500013M02607",   # last digit changed
+       "DE89370400440532031000",        # two digits swapped
+       "NL19ABNA0417164300",            # check digits swapped
+       "BE68539007547O34",              # letter O instead of zero
+       "", "   ", "FR14", "FR14-2004-1010-0505-0001-3M02-606",
+       "1420041010050500013M02606FR",   # country code at the end
+       "FRAB20041010050500013M02606",   # check digits not digits
+       "FR14200410100505000013M0260613M026061234567"]  # too long
+for b in bad:
+    assert is_valid_iban(b) is False, b
+'''
+
+[[task]]
+id = "code.free-slots"
+category = "code"
+title = "Free slots in a working day from overlapping busy events"
+tags = ["calendar", "intervals"]
+prompt = '''
+I am writing a meeting scheduler. Write a Python function
+
+    free_slots(busy: list[tuple[str, str]], day_start: str = "09:00", day_end: str = "18:00",
+               min_minutes: int = 15) -> list[tuple[str, str]]
+
+`busy` is a list of (start, end) events of one day, times as zero-padded 24h "HH:MM" strings, with start < end.
+The list is NOT sorted, and events may overlap, touch, contain one another, or extend partly or entirely outside the
+working hours.
+Return the free intervals inside [day_start, day_end], sorted chronologically, as ("HH:MM", "HH:MM") zero-padded
+tuples. Only keep free intervals lasting at least `min_minutes` minutes (an interval of exactly `min_minutes` is kept).
+Never return zero-length intervals.
+Example: free_slots([("10:00", "11:00"), ("13:00", "14:00")]) == [("09:00", "10:00"), ("11:00", "13:00"), ("14:00", "18:00")]
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+def free_slots(busy, day_start="09:00", day_end="18:00", min_minutes=15):
+    def m(t):
+        h, mi = t.split(":")
+        return int(h) * 60 + int(mi)
+
+    def fmt(x):
+        return f"{x // 60:02d}:{x % 60:02d}"
+
+    start, end = m(day_start), m(day_end)
+    out = []
+    cur = start
+    for s, e in sorted((m(a), m(b)) for a, b in busy):
+        s, e = max(s, start), min(e, end)
+        if s >= e:
+            continue
+        if s > cur and s - cur >= min_minutes:
+            out.append((fmt(cur), fmt(s)))
+        cur = max(cur, e)
+    if end > cur and end - cur >= min_minutes:
+        out.append((fmt(cur), fmt(end)))
+    return out
+```
+'''
+wrong = ['''
+```python
+def free_slots(busy, day_start="09:00", day_end="18:00", min_minutes=15):
+    def m(t):
+        h, mi = t.split(":")
+        return int(h) * 60 + int(mi)
+
+    def fmt(x):
+        return f"{x // 60:02d}:{x % 60:02d}"
+
+    start, end = m(day_start), m(day_end)
+    out, cur = [], start
+    for s, e in sorted((m(a), m(b)) for a, b in busy):
+        s, e = max(s, start), min(e, end)
+        if s >= e:
+            continue
+        if s > cur and s - cur >= min_minutes:
+            out.append((fmt(cur), fmt(s)))
+        cur = e  # a contained event moves the cursor backwards
+    if end > cur and end - cur >= min_minutes:
+        out.append((fmt(cur), fmt(end)))
+    return out
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+assert free_slots([]) == [("09:00", "18:00")]
+assert free_slots([("10:00", "11:00"), ("13:00", "14:00")]) == [("09:00", "10:00"), ("11:00", "13:00"), ("14:00", "18:00")]
+# unsorted, overlapping, partly outside the day
+assert free_slots([("13:00", "14:00"), ("10:30", "10:45"), ("10:00", "11:00"), ("08:00", "09:30"), ("17:50", "19:00")]) == \
+    [("09:30", "10:00"), ("11:00", "13:00"), ("14:00", "17:50")]
+# an event contained in another one
+assert free_slots([("10:00", "12:00"), ("10:30", "11:00"), ("13:00", "13:30")]) == \
+    [("09:00", "10:00"), ("12:00", "13:00"), ("13:30", "18:00")]
+# minimum length
+assert free_slots([("09:00", "10:00"), ("10:10", "12:00")]) == [("12:00", "18:00")]
+assert free_slots([("09:00", "10:00"), ("10:10", "12:00")], min_minutes=10) == [("10:00", "10:10"), ("12:00", "18:00")]
+assert free_slots([("09:00", "17:45")]) == [("17:45", "18:00")]
+assert free_slots([("09:00", "17:46")]) == []
+# touching events, fully busy day
+assert free_slots([("09:00", "12:00"), ("12:00", "18:00")]) == []
+assert free_slots([("07:00", "20:00")]) == []
+# entirely outside working hours
+assert free_slots([("07:00", "08:00"), ("19:00", "20:00")]) == [("09:00", "18:00")]
+# custom day, zero-padded output
+assert free_slots([("09:05", "09:55"), ("11:00", "12:30")], day_start="08:30", day_end="12:00", min_minutes=0) == \
+    [("08:30", "09:05"), ("09:55", "11:00")]
+'''
+
+[[task]]
+id = "code.csv-category-totals"
+category = "code"
+title = "Bank export CSV: totals per category with exact Decimal rounding"
+tags = ["csv", "money", "decimal"]
+prompt = '''
+Write a Python function `category_totals(csv_text: str) -> dict[str, Decimal]` that sums the transactions of a bank
+export per category.
+- `csv_text` is CSV text (comma separator, standard double-quote quoting: labels can contain commas and escaped quotes).
+- The first row is a header containing at least the columns `date`, `label`, `amount`, `category`, in ANY order.
+  Blank lines must be ignored.
+- `amount` uses a dot as decimal separator, may be negative, may have up to 4 decimals and surrounding spaces.
+- The category key is the `category` value stripped of surrounding spaces and lowercased; an empty category becomes
+  "uncategorized".
+- Sum the amounts exactly (no floating point), then round each category total to 2 decimals, halves rounded away
+  from zero (ROUND_HALF_UP). Values must be `decimal.Decimal` objects.
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+import csv
+import io
+from decimal import Decimal, ROUND_HALF_UP
+
+def category_totals(csv_text: str) -> dict:
+    totals = {}
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        cat = (row.get("category") or "").strip().lower() or "uncategorized"
+        totals[cat] = totals.get(cat, Decimal("0")) + Decimal(row["amount"].strip())
+    return {k: v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) for k, v in totals.items()}
+```
+'''
+wrong = ['''
+```python
+def category_totals(csv_text):
+    lines = [l for l in csv_text.strip().splitlines() if l.strip()]
+    header = lines[0].split(",")
+    totals = {}
+    for line in lines[1:]:
+        row = dict(zip(header, line.split(",")))
+        cat = row["category"].strip().lower() or "uncategorized"
+        totals[cat] = totals.get(cat, 0.0) + float(row["amount"])
+    return {k: round(v, 2) for k, v in totals.items()}
+```
+''', '''
+```python
+import csv, io
+from decimal import Decimal
+
+def category_totals(csv_text):
+    totals = {}
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        cat = row["category"].strip().lower() or "uncategorized"
+        totals[cat] = totals.get(cat, Decimal(0)) + Decimal(row["amount"].strip())
+    return {k: v.quantize(Decimal("0.01")) for k, v in totals.items()}
+```
+''', '''
+```python
+import csv, io
+from decimal import Decimal, ROUND_HALF_UP
+
+def category_totals(csv_text):
+    totals = {}
+    for row in csv.DictReader(io.StringIO(csv_text)):
+        cat = row["category"].strip().lower() or "uncategorized"
+        amount = Decimal(row["amount"].strip()).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        totals[cat] = totals.get(cat, Decimal(0)) + amount
+    return totals
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+from decimal import Decimal as D
+text = """date,label,amount,category
+2026-03-01,"Carrefour, Lyon 3",-45.10,Groceries
+2026-03-02,Salary,2500.00,income
+
+2026-03-03,"Uber ""Eats"" order",-12.345,Food
+2026-03-04,Refund Carrefour,10.05, groceries
+2026-03-05,Coffee,-0.10,
+2026-03-05,Coffee,-0.20,
+2026-03-06,FX fee, -0.005 ,fees
+2026-03-07,Tip,0.004,tips
+2026-03-08,Tip,0.004,tips
+"""
+r = category_totals(text)
+assert set(r) == {"groceries", "income", "food", "uncategorized", "fees", "tips"}, r
+assert all(isinstance(v, D) for v in r.values())
+assert r["groceries"] == D("-35.05")
+assert r["income"] == D("2500.00")
+assert r["food"] == D("-12.35")
+assert r["uncategorized"] == D("-0.30")
+assert r["fees"] == D("-0.01")
+assert r["tips"] == D("0.01")
+text2 = """category,amount,label,date
+ Rent ,-950.00,"Loyer, mars",2026-03-01
+rent,-0.0050,Rounding,2026-03-02
+"""
+r2 = category_totals(text2)
+assert r2 == {"rent": D("-950.01")}, r2
+assert category_totals("date,label,amount,category\n") == {}
+'''
+
+[[task]]
+id = "code.fix-pagination"
+category = "code"
+title = "Fix a buggy pagination helper"
+quick = true
+tags = ["debugging", "off-by-one"]
+prompt = '''
+Our API paginates lists with this helper, but users report missing items and wrong "next page" buttons:
+
+```python
+def paginate(items, page, per_page=10):
+    """Return one page of `items` (page numbers start at 1)."""
+    total_pages = len(items) // per_page
+    start = page * per_page
+    end = start + per_page
+    return {
+        "items": items[start:end],
+        "page": page,
+        "total_pages": total_pages,
+        "has_next": page < total_pages - 1,
+        "has_prev": page > 0,
+    }
+```
+
+Fix it so that it behaves as follows (same function name and signature, same returned keys):
+- `page` is 1-based: page 1 holds the first `per_page` items.
+- `total_pages` is the number of pages needed to show every item (0 for an empty list).
+- A page beyond the last one returns an empty `items` list (no error).
+- `has_next` is True only if a later page has items; `has_prev` is True if `page > 1`.
+- Raise ValueError if `page < 1` or `per_page < 1`.
+Reply with the fixed function in a single ```python block.
+'''
+reference = '''
+```python
+def paginate(items, page, per_page=10):
+    """Return one page of `items` (page numbers start at 1)."""
+    if page < 1 or per_page < 1:
+        raise ValueError("page and per_page must be >= 1")
+    total_pages = (len(items) + per_page - 1) // per_page
+    start = (page - 1) * per_page
+    end = start + per_page
+    return {
+        "items": items[start:end],
+        "page": page,
+        "total_pages": total_pages,
+        "has_next": page < total_pages,
+        "has_prev": page > 1,
+    }
+```
+'''
+wrong = ['''
+```python
+def paginate(items, page, per_page=10):
+    if page < 1 or per_page < 1:
+        raise ValueError("bad input")
+    total_pages = len(items) // per_page
+    start = (page - 1) * per_page
+    return {
+        "items": items[start:start + per_page],
+        "page": page,
+        "total_pages": total_pages,
+        "has_next": page < total_pages,
+        "has_prev": page > 1,
+    }
+```
+''', '''
+```python
+import math
+
+def paginate(items, page, per_page=10):
+    total_pages = math.ceil(len(items) / per_page)
+    start = (page - 1) * per_page
+    return {
+        "items": items[start:start + per_page],
+        "page": page,
+        "total_pages": total_pages,
+        "has_next": page < total_pages,
+        "has_prev": page > 1,
+    }
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+data = list(range(25))
+p = paginate(data, 1)
+assert p["items"] == list(range(10)) and p["page"] == 1
+assert p["total_pages"] == 3 and p["has_next"] is True and p["has_prev"] is False
+p = paginate(data, 3)
+assert p["items"] == [20, 21, 22, 23, 24] and p["has_next"] is False and p["has_prev"] is True
+p = paginate(data, 2, per_page=10)
+assert p["items"] == list(range(10, 20)) and p["has_next"] is True and p["has_prev"] is True
+p = paginate(data, 4)
+assert p["items"] == [] and p["has_next"] is False and p["total_pages"] == 3
+p = paginate(list(range(20)), 2)
+assert p["total_pages"] == 2 and p["items"] == list(range(10, 20)) and p["has_next"] is False
+p = paginate([], 1)
+assert p["items"] == [] and p["total_pages"] == 0 and p["has_next"] is False and p["has_prev"] is False
+p = paginate(["a", "b", "c"], 3, per_page=1)
+assert p["items"] == ["c"] and p["total_pages"] == 3 and p["has_next"] is False
+for args in [(data, 0), (data, -1), (data, 1, 0)]:
+    try:
+        paginate(*args)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"should raise for {args[1:]}")
+'''
+
+[[task]]
+id = "code.semver-sort"
+category = "code"
+title = "Sort version strings by SemVer precedence, pre-releases included"
+tags = ["sorting", "parsing"]
+prompt = '''
+Write a Python function `sort_versions(versions: list[str]) -> list[str]` that returns the version strings sorted
+from lowest to highest according to Semantic Versioning 2.0.0 precedence. Return the ORIGINAL strings.
+Rules:
+- A version is `MAJOR.MINOR.PATCH`, optionally followed by `-<pre-release>` and/or `+<build>`. It may have a leading
+  "v" or "V" ("v1.2.3"), which is ignored. All inputs are valid.
+- MAJOR, MINOR, PATCH compare numerically.
+- A pre-release version is lower than the same version without pre-release (1.0.0-rc.1 < 1.0.0).
+- Pre-releases are dot-separated identifiers compared left to right: purely numeric identifiers compare numerically;
+  other identifiers compare lexically in ASCII order; a numeric identifier is lower than a non-numeric one; if all
+  shared identifiers are equal, the one with more identifiers is higher (1.0.0-alpha < 1.0.0-alpha.1).
+- Build metadata (`+...`) is ignored. Versions of equal precedence keep their relative input order.
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+def sort_versions(versions):
+    def key(v):
+        s = v[1:] if v[:1] in ("v", "V") else v
+        s = s.split("+", 1)[0]
+        core, _, pre = s.partition("-")
+        nums = tuple(int(x) for x in core.split("."))
+        if not pre:
+            return (nums, 1, ())
+        ids = tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre.split("."))
+        return (nums, 0, ids)
+    return sorted(versions, key=key)
+```
+'''
+wrong = ['''
+```python
+def sort_versions(versions):
+    def key(v):
+        s = v.lstrip("vV").split("+")[0]
+        core, _, pre = s.partition("-")
+        nums = tuple(int(x) for x in core.split("."))
+        return (nums, pre == "", pre)
+    return sorted(versions, key=key)
+```
+''', '''
+```python
+def sort_versions(versions):
+    def key(v):
+        s = v.lstrip("vV").split("+")[0]
+        core, _, pre = s.partition("-")
+        nums = tuple(int(x) for x in core.split("."))
+        ids = tuple(int(p) if p.isdigit() else p for p in pre.split(".")) if pre else ()
+        return (nums, pre == "", tuple(str(i).zfill(10) for i in ids))
+    return sorted(versions, key=key)
+```
+''', '''
+```python
+def sort_versions(versions):
+    def key(v):
+        s = v.lstrip("vV").split("+")[0].split("-")[0]
+        return tuple(int(x) for x in s.split("."))
+    return sorted(versions, key=key)
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+inp = ["1.0.0", "1.0.0-rc.10", "v1.0.0-rc.2", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta",
+       "1.0.0-beta", "1.0.0-beta.11", "1.0.0-beta.2", "0.10.0", "0.9.12", "1.0.0+build.5",
+       "2.0.0-0", "1.10.0", "1.2.0"]
+exp = ["0.9.12", "0.10.0", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta",
+       "1.0.0-beta.2", "1.0.0-beta.11", "v1.0.0-rc.2", "1.0.0-rc.10", "1.0.0", "1.0.0+build.5",
+       "1.2.0", "1.10.0", "2.0.0-0"]
+assert sort_versions(inp) == exp, sort_versions(inp)
+assert sort_versions(["1.0.0-alpha.9a", "1.0.0-alpha.10"]) == ["1.0.0-alpha.10", "1.0.0-alpha.9a"]
+assert sort_versions(["1.0.0-a10", "1.0.0-a9", "1.0.0-a1"]) == ["1.0.0-a1", "1.0.0-a10", "1.0.0-a9"]
+assert sort_versions(["V3.0.0+exp.sha.5114f85", "3.0.0", "v3.0.0"]) == ["V3.0.0+exp.sha.5114f85", "3.0.0", "v3.0.0"]
+assert sort_versions(["1.0.0-rc.1+b.2", "1.0.0-rc.1", "1.0.0-RC.1"]) == ["1.0.0-RC.1", "1.0.0-rc.1+b.2", "1.0.0-rc.1"]
+assert sort_versions([]) == []
+'''
+
+[[task]]
+id = "code.slugify-fr"
+category = "code"
+title = "Slug d'URL à partir d'un titre français (accents, ligatures)"
+quick = true
+lang = "fr"
+tags = ["strings", "unicode"]
+prompt = '''
+Pour mon blog, écris une fonction Python `slugify(texte: str, max_len: int = 50) -> str` qui transforme un titre en
+slug d'URL :
+- les ligatures sont développées : « œ »/« Œ » → "oe", « æ »/« Æ » → "ae", « ß » → "ss" ;
+- les accents et diacritiques sont supprimés (« é » → "e", « ç » → "c", « ñ » → "n"...) ;
+- tout est en minuscules ;
+- chaque suite de caractères qui ne sont pas des lettres a-z ou des chiffres 0-9 devient un seul tiret "-"
+  (espaces, apostrophes, ponctuation, symboles comme €...) ;
+- pas de tiret au début ni à la fin ;
+- si le résultat dépasse `max_len` caractères, on le coupe à `max_len` caractères puis on retire les tirets finaux ;
+- s'il ne reste rien, renvoyer la chaîne vide.
+Exemple : slugify("Crème brûlée à Paris !") == "creme-brulee-a-paris"
+Réponds avec le code dans un seul bloc ```python.
+'''
+reference = '''
+```python
+import re
+import unicodedata
+
+def slugify(texte: str, max_len: int = 50) -> str:
+    for a, b in (("œ", "oe"), ("Œ", "oe"), ("æ", "ae"), ("Æ", "ae"), ("ß", "ss")):
+        texte = texte.replace(a, b)
+    s = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode("ascii").lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s[:max_len].rstrip("-")
+```
+'''
+wrong = ['''
+```python
+import re
+import unicodedata
+
+def slugify(texte, max_len=50):
+    s = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s[:max_len]
+```
+''', '''
+```python
+import re
+import unicodedata
+
+def slugify(texte, max_len=50):
+    for a, b in (("œ", "oe"), ("Œ", "oe"), ("æ", "ae"), ("Æ", "ae"), ("ß", "ss")):
+        texte = texte.replace(a, b)
+    s = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s[:max_len]
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+assert slugify("Crème brûlée à Paris !") == "creme-brulee-a-paris"
+assert slugify("L'œuf ou la poule ?") == "l-oeuf-ou-la-poule"
+assert slugify("Œuvre complète") == "oeuvre-complete"
+assert slugify("  Ça coûte 12,50 € — vraiment ?!  ") == "ca-coute-12-50-vraiment"
+assert slugify("Straße & Æther") == "strasse-aether"
+assert slugify("Noël 2026 : les cadeaux") == "noel-2026-les-cadeaux"
+assert slugify("Ñandú über ÉLAN") == "nandu-uber-elan"
+assert slugify("!!! ???") == ""
+assert slugify("") == ""
+assert slugify("Les meilleures recettes de grand-mère", max_len=20) == "les-meilleures-recet"
+assert slugify("Les meilleures recettes de grand-mère", max_len=15) == "les-meilleures"
+assert slugify("Les meilleures recettes de grand-mère") == "les-meilleures-recettes-de-grand-mere"
+'''
+
+[[task]]
+id = "code.lru-cache"
+category = "code"
+title = "A small LRU cache class"
+tags = ["class", "data-structures"]
+prompt = '''
+Write a Python class `LRUCache` (a least-recently-used cache) with:
+- `LRUCache(capacity: int)`: raise ValueError if capacity is negative; a capacity of 0 means nothing is ever stored.
+- `get(key, default=None)`: return the stored value (which may itself be None or another falsy value) and mark the key
+  as most recently used; return `default` if the key is absent.
+- `put(key, value) -> None`: insert or update. Updating an existing key changes its value and marks it as most
+  recently used. Inserting a new key into a full cache first evicts the least recently used key.
+- `len(cache)` returns the number of stored keys, and `key in cache` tells whether a key is stored WITHOUT changing
+  its recency.
+`get` and `put` should be O(1). Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity: int):
+        if capacity < 0:
+            raise ValueError("capacity must be >= 0")
+        self.capacity = capacity
+        self._data = OrderedDict()
+
+    def get(self, key, default=None):
+        if key not in self._data:
+            return default
+        self._data.move_to_end(key)
+        return self._data[key]
+
+    def put(self, key, value) -> None:
+        if self.capacity == 0:
+            return
+        if key in self._data:
+            self._data.move_to_end(key)
+        elif len(self._data) >= self.capacity:
+            self._data.popitem(last=False)
+        self._data[key] = value
+
+    def __len__(self):
+        return len(self._data)
+
+    def __contains__(self, key):
+        return key in self._data
+```
+'''
+wrong = ['''
+```python
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        if capacity < 0:
+            raise ValueError
+        self.capacity = capacity
+        self.d = OrderedDict()
+
+    def get(self, key, default=None):
+        if key in self.d:
+            self.d.move_to_end(key)
+        return self.d.get(key) or default
+
+    def put(self, key, value):
+        if self.capacity == 0:
+            return
+        if key in self.d:
+            self.d.move_to_end(key)
+        elif len(self.d) >= self.capacity:
+            self.d.popitem(last=False)
+        self.d[key] = value
+
+    def __len__(self):
+        return len(self.d)
+
+    def __contains__(self, key):
+        return key in self.d
+```
+''', '''
+```python
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        if capacity < 0:
+            raise ValueError
+        self.capacity = capacity
+        self.d = OrderedDict()
+
+    def get(self, key, default=None):
+        if key not in self.d:
+            return default
+        self.d.move_to_end(key)
+        return self.d[key]
+
+    def put(self, key, value):
+        if self.capacity == 0:
+            return
+        if key not in self.d and len(self.d) >= self.capacity:
+            self.d.popitem(last=False)
+        self.d[key] = value
+
+    def __len__(self):
+        return len(self.d)
+
+    def __contains__(self, key):
+        return key in self.d
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+c = LRUCache(2)
+c.put("a", 1)
+c.put("b", 2)
+assert c.get("a") == 1          # a is now the most recent
+c.put("c", 3)                   # evicts b
+assert "b" not in c and "a" in c and "c" in c and len(c) == 2
+assert c.get("b") is None and c.get("b", "missing") == "missing"
+
+c = LRUCache(2)
+c.put("a", 1)
+c.put("b", 2)
+c.put("a", 10)                  # update refreshes a
+c.put("c", 3)                   # evicts b, not a
+assert c.get("a") == 10 and "b" not in c and len(c) == 2
+
+c = LRUCache(2)
+c.put("x", 1)
+c.put("y", 2)
+assert "x" in c                 # membership does not refresh x
+c.put("z", 3)                   # evicts x
+assert "x" not in c and "y" in c
+
+c = LRUCache(3)
+c.put("n", None)
+c.put("zero", 0)
+assert c.get("n", "missing") is None
+assert c.get("zero", "missing") == 0
+assert len(c) == 2
+
+c = LRUCache(0)
+c.put("a", 1)
+assert len(c) == 0 and c.get("a") is None
+
+try:
+    LRUCache(-1)
+except ValueError:
+    pass
+else:
+    raise AssertionError("negative capacity must raise")
+
+c = LRUCache(100)
+for i in range(1000):
+    c.put(i, i * i)
+    if i >= 1:
+        c.get(i - 1)
+assert len(c) == 100 and 999 in c and 899 not in c and c.get(950) == 950 * 950
+'''
+
+[[task]]
+id = "code.fix-business-days"
+category = "code"
+title = "Corriger un calcul de jours ouvrés (bornes et fériés)"
+lang = "fr"
+tags = ["debugging", "dates"]
+prompt = '''
+Cette fonction de notre outil RH donne des résultats faux (un jour de trop ou de moins selon les cas) :
+
+```python
+from datetime import date, timedelta
+
+def jours_ouvres(debut: date, fin: date, feries: list[date]) -> int:
+    """Nombre de jours ouvrés entre debut et fin INCLUS (lundi-vendredi, hors jours fériés)."""
+    n = 0
+    for i in range((fin - debut).days):
+        d = debut + timedelta(days=i)
+        if d.weekday() < 5:
+            n += 1
+    return n - len(feries)
+```
+
+Corrige-la pour qu'elle respecte ces règles (même nom, même signature) :
+- `debut` et `fin` sont tous les deux inclus ; si `fin` est avant `debut`, renvoyer 0 ;
+- un jour ouvré est un jour du lundi au vendredi qui n'est pas dans `feries` ;
+- un jour férié qui tombe un samedi ou un dimanche, ou en dehors de la période, ne doit rien retirer ;
+- la liste `feries` peut contenir des doublons.
+Réponds avec la fonction corrigée dans un seul bloc ```python.
+'''
+reference = '''
+```python
+from datetime import date, timedelta
+
+def jours_ouvres(debut: date, fin: date, feries: list[date]) -> int:
+    """Nombre de jours ouvrés entre debut et fin INCLUS (lundi-vendredi, hors jours fériés)."""
+    if fin < debut:
+        return 0
+    f = set(feries)
+    n = 0
+    for i in range((fin - debut).days + 1):
+        d = debut + timedelta(days=i)
+        if d.weekday() < 5 and d not in f:
+            n += 1
+    return n
+```
+'''
+wrong = ['''
+```python
+from datetime import date, timedelta
+
+def jours_ouvres(debut, fin, feries):
+    if fin < debut:
+        return 0
+    n = 0
+    for i in range((fin - debut).days + 1):
+        d = debut + timedelta(days=i)
+        if d.weekday() < 5:
+            n += 1
+    return n - len([f for f in feries if debut <= f <= fin])
+```
+''', '''
+```python
+from datetime import date, timedelta
+
+def jours_ouvres(debut, fin, feries):
+    n = 0
+    for i in range((fin - debut).days):
+        d = debut + timedelta(days=i)
+        if d.weekday() < 5 and d not in feries:
+            n += 1
+    return n
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+from datetime import date as D
+FERIES_2026 = [D(2026, 1, 1), D(2026, 4, 6), D(2026, 5, 1), D(2026, 5, 8), D(2026, 5, 14), D(2026, 5, 25),
+               D(2026, 7, 14), D(2026, 8, 15), D(2026, 11, 1), D(2026, 11, 11), D(2026, 12, 25)]
+assert jours_ouvres(D(2026, 11, 2), D(2026, 11, 6), []) == 5          # lundi -> vendredi
+assert jours_ouvres(D(2026, 11, 9), D(2026, 11, 13), FERIES_2026) == 4  # 11 novembre un mercredi
+assert jours_ouvres(D(2026, 11, 6), D(2026, 11, 6), []) == 1
+assert jours_ouvres(D(2026, 11, 7), D(2026, 11, 8), []) == 0          # un week-end
+assert jours_ouvres(D(2026, 8, 10), D(2026, 8, 21), [D(2026, 8, 15)]) == 10  # 15 août un samedi
+assert jours_ouvres(D(2026, 11, 13), D(2026, 11, 2), FERIES_2026) == 0
+assert jours_ouvres(D(2026, 11, 9), D(2026, 11, 13), [D(2026, 11, 11), D(2026, 11, 11)]) == 4
+assert jours_ouvres(D(2026, 4, 27), D(2026, 5, 31), FERIES_2026) == 21
+assert jours_ouvres(D(2026, 1, 1), D(2026, 12, 31), FERIES_2026) == 252
+'''
+
+[[task]]
+id = "code.retry-backoff"
+category = "code"
+title = "Retry helper with exponential backoff and an injectable sleep"
+tags = ["resilience", "testing"]
+prompt = '''
+Write a Python helper for flaky network calls:
+
+    retry(func, *, attempts=3, base_delay=1.0, factor=2.0, max_delay=30.0,
+          retry_on=(Exception,), sleep=time.sleep)
+
+- Call `func()` (no arguments) and return its result as soon as a call succeeds.
+- If a call raises an exception that is an instance of one of the classes in `retry_on`, and calls remain, call
+  `sleep(delay)` and try again. The delay before the k-th retry (k = 0 for the first retry) is
+  `min(base_delay * factor ** k, max_delay)`.
+- At most `attempts` calls are made in total. If they all fail, re-raise the last exception itself (not wrapped in
+  another exception). Never sleep after the last failed call.
+- An exception that does not match `retry_on` propagates immediately, without sleeping or retrying.
+- Raise ValueError if `attempts < 1`, without calling `func`.
+`sleep` is injected so the helper can be tested without waiting. Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+import time
+
+def retry(func, *, attempts=3, base_delay=1.0, factor=2.0, max_delay=30.0,
+          retry_on=(Exception,), sleep=time.sleep):
+    if attempts < 1:
+        raise ValueError("attempts must be >= 1")
+    for k in range(attempts):
+        try:
+            return func()
+        except retry_on:
+            if k == attempts - 1:
+                raise
+            sleep(min(base_delay * factor ** k, max_delay))
+```
+'''
+wrong = ['''
+```python
+import time
+
+def retry(func, *, attempts=3, base_delay=1.0, factor=2.0, max_delay=30.0,
+          retry_on=(Exception,), sleep=time.sleep):
+    if attempts < 1:
+        raise ValueError("attempts must be >= 1")
+    last = None
+    for k in range(attempts):
+        try:
+            return func()
+        except retry_on as e:
+            last = e
+            sleep(min(base_delay * factor ** k, max_delay))
+    raise last
+```
+''', '''
+```python
+import time
+
+def retry(func, *, attempts=3, base_delay=1.0, factor=2.0, max_delay=30.0,
+          retry_on=(Exception,), sleep=time.sleep):
+    if attempts < 1:
+        raise ValueError("attempts must be >= 1")
+    for k in range(attempts):
+        try:
+            return func()
+        except Exception as e:
+            if not isinstance(e, retry_on) or k == attempts - 1:
+                raise RuntimeError(f"giving up after {k + 1} attempts") from e
+            sleep(min(base_delay * factor ** k, max_delay))
+```
+''', '''
+```python
+import time
+
+def retry(func, *, attempts=3, base_delay=1.0, factor=2.0, max_delay=30.0,
+          retry_on=(Exception,), sleep=time.sleep):
+    if attempts < 1:
+        raise ValueError("attempts must be >= 1")
+    for k in range(attempts):
+        try:
+            return func()
+        except Exception:
+            if k == attempts - 1:
+                raise
+            sleep(min(base_delay * factor ** k, max_delay))
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+class Flaky:
+    def __init__(self, failures, exc=ConnectionError):
+        self.failures, self.exc, self.calls = failures, exc, 0
+    def __call__(self):
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise self.exc(f"fail {self.calls}")
+        return "ok"
+
+slept = []
+f = Flaky(2)
+assert retry(f, attempts=5, base_delay=0.5, sleep=slept.append) == "ok"
+assert f.calls == 3 and slept == [0.5, 1.0], (f.calls, slept)
+
+slept = []
+boom = ConnectionError("down")
+def always():
+    raise boom
+try:
+    retry(always, attempts=4, base_delay=1, factor=3, max_delay=5, sleep=slept.append)
+except ConnectionError as e:
+    assert e is boom
+else:
+    raise AssertionError("must re-raise")
+assert slept == [1, 3, 5], slept
+
+slept = []
+f = Flaky(1, exc=KeyError)
+try:
+    retry(f, attempts=3, retry_on=(ConnectionError, TimeoutError), sleep=slept.append)
+except KeyError:
+    pass
+else:
+    raise AssertionError("non-retryable exception must propagate")
+assert f.calls == 1 and slept == []
+
+slept = []
+f = Flaky(1, exc=TimeoutError)
+assert retry(f, retry_on=(ConnectionError, TimeoutError), sleep=slept.append) == "ok" and slept == [1.0]
+
+slept = []
+f = Flaky(5)
+try:
+    retry(f, attempts=1, sleep=slept.append)
+except ConnectionError:
+    pass
+assert f.calls == 1 and slept == []
+
+f = Flaky(0)
+try:
+    retry(f, attempts=0, sleep=slept.append)
+except ValueError:
+    pass
+else:
+    raise AssertionError("attempts=0 must raise ValueError")
+assert f.calls == 0
+'''
+
+[[task]]
+id = "code.fix-settings-merge"
+category = "code"
+title = "Fix a settings merge that leaks between users and crashes on type changes"
+quick = true
+tags = ["debugging", "dicts", "mutability"]
+prompt = '''
+Our web app computes each user's effective settings with this helper. After a few requests, `DEFAULTS` starts
+containing other users' preferences, and some user configs make it crash:
+
+```python
+def merge_settings(defaults, overrides):
+    """Effective settings: values from `overrides` win; nested dicts are merged recursively."""
+    result = defaults
+    for key, value in overrides.items():
+        if isinstance(value, dict):
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = value
+    return result
+```
+
+Fix it (same name and signature) so that:
+- The result contains the keys of both dicts. When a key is in both and BOTH values are dicts, they are merged
+  recursively with these same rules; otherwise the value from `overrides` wins (a dict may replace a non-dict value
+  and vice versa; lists are replaced as a whole, never concatenated). Falsy values (0, "", [], False) are normal values.
+- An override value of `None` means "unset": the key is removed from the result, also inside nested dicts being
+  merged. `None` for a key that does not exist in `defaults` is simply ignored.
+- Neither `defaults` nor `overrides` (nor anything nested in them) is ever modified, and the returned dict shares no
+  dict or list object with them: modifying the result later must never change `defaults` or `overrides`.
+Reply with the fixed function in a single ```python block.
+'''
+reference = '''
+```python
+import copy
+
+def merge_settings(defaults, overrides):
+    """Effective settings: values from `overrides` win; nested dicts are merged recursively."""
+    result = copy.deepcopy(defaults)
+    for key, value in overrides.items():
+        if value is None:
+            result.pop(key, None)
+        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+```
+'''
+wrong = ['''
+```python
+def merge_settings(defaults, overrides):
+    result = dict(defaults)
+    for key, value in overrides.items():
+        if value is None:
+            result.pop(key, None)
+        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = value
+    return result
+```
+''', '''
+```python
+import copy
+
+def merge_settings(defaults, overrides):
+    result = copy.deepcopy(defaults)
+    for key, value in overrides.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+```
+''', '''
+```python
+import copy
+
+def merge_settings(defaults, overrides):
+    result = copy.deepcopy(defaults)
+    for key, value in overrides.items():
+        if value is None:
+            result.pop(key, None)
+        elif isinstance(value, dict) and key in result:
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+```
+''', '''
+```python
+import copy
+
+def merge_settings(defaults, overrides):
+    result = copy.deepcopy(defaults)
+    for key, value in overrides.items():
+        if not value:
+            result.pop(key, None)
+        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = merge_settings(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+import copy
+DEFAULTS = {"theme": "light", "font": {"family": "Inter", "size": 14},
+            "notifications": {"email": True, "push": {"enabled": True, "quiet_hours": [22, 7]}},
+            "beta": False, "tags": ["a"]}
+SNAP = copy.deepcopy(DEFAULTS)
+user = {"font": {"size": 16}, "notifications": {"push": {"enabled": False}}, "tags": ["b", "c"], "language": "fr"}
+USNAP = copy.deepcopy(user)
+r = merge_settings(DEFAULTS, user)
+assert r == {"theme": "light", "font": {"family": "Inter", "size": 16},
+             "notifications": {"email": True, "push": {"enabled": False, "quiet_hours": [22, 7]}},
+             "beta": False, "tags": ["b", "c"], "language": "fr"}, r
+assert DEFAULTS == SNAP and user == USNAP, "inputs were modified"
+r["font"]["size"] = 99
+r["notifications"]["push"]["quiet_hours"].append(0)
+r["tags"].append("x")
+assert DEFAULTS == SNAP and user == USNAP, "result shares objects with the inputs"
+r2 = merge_settings(DEFAULTS, {})
+assert r2 == SNAP and r2 is not DEFAULTS
+r2["font"]["family"] = "Comic"
+r2["notifications"]["push"]["quiet_hours"].clear()
+assert DEFAULTS == SNAP, "result shares nested objects with defaults"
+# None unsets, also in nested merged dicts; None for an unknown key is ignored
+r3 = merge_settings(DEFAULTS, {"beta": None, "font": {"family": None}, "ghost": None})
+assert r3 == {"theme": "light", "font": {"size": 14}, "notifications": SNAP["notifications"], "tags": ["a"]}, r3
+assert DEFAULTS == SNAP
+# type changes in both directions
+r4 = merge_settings({"proxy": "none", "cache": {"ttl": 60}}, {"proxy": {"host": "10.0.0.1", "port": 3128}, "cache": 0})
+assert r4 == {"proxy": {"host": "10.0.0.1", "port": 3128}, "cache": 0}, r4
+# a new nested dict coming from overrides is copied, not shared
+ov = {"proxy": {"host": "h", "ports": [80]}}
+r5 = merge_settings({}, ov)
+r5["proxy"]["host"] = "changed"
+r5["proxy"]["ports"].append(443)
+assert ov == {"proxy": {"host": "h", "ports": [80]}}
+# falsy values are real values
+r6 = merge_settings({"a": 1, "b": "x", "c": [1], "d": True, "e": {"k": 1}}, {"a": 0, "b": "", "c": [], "d": False, "e": {}})
+assert r6 == {"a": 0, "b": "", "c": [], "d": False, "e": {"k": 1}}, r6
+'''
+
+[[task]]
+id = "code.parse-dotenv"
+category = "code"
+title = "Parse a .env file (quotes, escapes, inline comments, errors with line numbers)"
+tags = ["parsing", "config"]
+prompt = '''
+Write a Python function `parse_env(text: str) -> dict[str, str]` that reads the content of a `.env` file.
+Rules:
+- Lines are separated by "\n" or "\r\n". Blank lines (empty or only whitespace) and lines whose first non-blank
+  character is `#` are ignored.
+- Every other line has the form `KEY=VALUE`, optionally preceded by `export` and at least one space
+  (`export API_KEY=abc`). Whitespace around the line, around the key and around the first `=` is ignored. KEY must
+  match `[A-Za-z_][A-Za-z0-9_]*`. Further `=` signs belong to the value (`A=b=c` gives "b=c").
+- A value whose first non-blank character is `'` or `"` is quoted; otherwise it is unquoted.
+- Unquoted value: an inline comment starts at a `#` preceded by a whitespace character; drop it and everything after
+  it. A `#` not preceded by whitespace is part of the value (`URL=http://x.org/#top`). Then strip surrounding
+  whitespace. An empty value gives "".
+- Single-quoted value: everything up to the next `'`, taken literally (no escapes at all).
+- Double-quoted value: everything up to the next unescaped `"`. Inside, `\n` becomes a newline character, `\"` a
+  double quote and `\\` one backslash; any other backslash is kept as is (`"C:\temp"` gives `C:\temp`).
+- After the closing quote, only whitespace, optionally followed by a `#` comment, may appear.
+- If a key appears several times, the last value wins. `$` has no special meaning (no variable expansion).
+- Raise ValueError, with the 1-based line number in the message (e.g. "line 3: ..."), for: a non-ignored line
+  without `=`, an invalid key, an unterminated quoted value (values never span several lines), or any other text
+  after a closing quote.
+Reply with the code in a single ```python block.
+'''
+reference = '''
+```python
+import re
+
+_KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def parse_env(text: str) -> dict:
+    env = {}
+    for n, raw in enumerate(text.split("\n"), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"export[ \t]+", line)
+        if m:
+            line = line[m.end():]
+        if "=" not in line:
+            raise ValueError(f"line {n}: missing '='")
+        key, rest = line.split("=", 1)
+        key = key.strip()
+        if not _KEY.fullmatch(key):
+            raise ValueError(f"line {n}: invalid key {key!r}")
+        body = rest.lstrip()
+        tail = ""
+        if body[:1] == "'":
+            end = body.find("'", 1)
+            if end == -1:
+                raise ValueError(f"line {n}: unterminated single quote")
+            value, tail = body[1:end], body[end + 1:]
+        elif body[:1] == '"':
+            out, i = [], 1
+            while True:
+                if i >= len(body):
+                    raise ValueError(f"line {n}: unterminated double quote")
+                c = body[i]
+                if c == "\\" and i + 1 < len(body) and body[i + 1] in 'n"\\':
+                    out.append("\n" if body[i + 1] == "n" else body[i + 1])
+                    i += 2
+                    continue
+                if c == '"':
+                    break
+                out.append(c)
+                i += 1
+            value, tail = "".join(out), body[i + 1:]
+        else:
+            c = re.search(r"\s#", rest)
+            value = (rest[:c.start()] if c else rest).strip()
+        tail = tail.strip()
+        if tail and not tail.startswith("#"):
+            raise ValueError(f"line {n}: unexpected text after the closing quote")
+        env[key] = value
+    return env
+```
+'''
+wrong = ['''
+```python
+def parse_env(text):
+    env = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:]
+        if "=" not in line:
+            raise ValueError("missing =")
+        key, value = line.split("=", 1)
+        value = value.split("#")[0].strip().strip("'\"")
+        env[key.strip()] = value
+    return env
+```
+''', '''
+```python
+import codecs
+import re
+
+def parse_env(text):
+    env = {}
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        line = re.sub(r"^export\s+", "", line)
+        if "=" not in line:
+            raise ValueError(f"line {n}: missing =")
+        key, rest = line.split("=", 1)
+        key = key.strip()
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            raise ValueError(f"line {n}: bad key")
+        rest = rest.strip()
+        m = re.fullmatch(r"""'([^']*)'\s*(#.*)?|"((?:[^"\\]|\\.)*)"\s*(#.*)?""", rest)
+        if m and m.group(1) is not None:
+            env[key] = m.group(1)
+        elif m:
+            env[key] = codecs.decode(m.group(3), "unicode_escape")
+        elif rest[:1] and rest[0] in "'\"":
+            raise ValueError(f"line {n}: bad quoting")
+        else:
+            env[key] = re.split(r"\s#", rest)[0].strip()
+    return env
+```
+''', '''
+```python
+import re
+
+def parse_env(text):
+    env = {}
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        line = re.sub(r"^export\s+", "", line)
+        if "=" not in line:
+            raise ValueError(f"line {n}: missing =")
+        key, rest = line.split("=", 1)
+        key = key.strip()
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            raise ValueError(f"line {n}: bad key")
+        rest = rest.strip()
+        m = re.fullmatch(r"""'([^']*)'\s*(#.*)?|"((?:[^"\\]|\\.)*)"\s*(#.*)?""", rest)
+        if m and m.group(1) is not None:
+            env[key] = m.group(1)
+        elif m:
+            env[key] = m.group(3).replace("\\n", "\n").replace('\\"', '"').replace("\\\\", "\\")
+        elif rest[:1] and rest[0] in "'\"":
+            raise ValueError(f"line {n}: bad quoting")
+        else:
+            env[key] = rest.split("#")[0].strip()
+    return env
+```
+''']
+
+[task.check]
+type = "python"
+tests = '''
+import re
+text = r"""
+# Database settings
+DB_HOST=localhost
+DB_PORT = 5432
+export   API_KEY=sk-test-123
+  SECRET_KEY='p@ss#word $HOME \n'   # single quotes are literal
+GREETING="Hello\nWorld"
+QUOTE="She said \"hi\""
+WIN_PATH="C:\temp\data\\x"
+COLOR = "#ff0000"  # brand red
+URL=http://example.com/page#section
+TIMEOUT=30 # seconds
+   # an indented comment
+
+EMPTY=
+EMPTY_COMMENT=   # nothing here
+EQUATION=a=b=c
+SPACES=   padded value
+DB_PORT=6543
+"""
+env = parse_env(text)
+expected = {
+    "DB_HOST": "localhost",
+    "DB_PORT": "6543",
+    "API_KEY": "sk-test-123",
+    "SECRET_KEY": "p@ss#word $HOME \\n",
+    "GREETING": "Hello\nWorld",
+    "QUOTE": 'She said "hi"',
+    "WIN_PATH": "C:\\temp\\data\\x",
+    "COLOR": "#ff0000",
+    "URL": "http://example.com/page#section",
+    "TIMEOUT": "30",
+    "EMPTY": "",
+    "EMPTY_COMMENT": "",
+    "EQUATION": "a=b=c",
+    "SPACES": "padded value",
+}
+for k, v in expected.items():
+    assert env.get(k) == v, (k, env.get(k), v)
+assert set(env) == set(expected), set(env) ^ set(expected)
+assert parse_env("A=1\r\nB='two'\r\nC=\"3\"\r\n") == {"A": "1", "B": "two", "C": "3"}
+assert parse_env("") == {}
+assert parse_env("# only a comment\n\n   \n") == {}
+assert parse_env('X="tab\\tstays"') == {"X": "tab\\tstays"}
+assert parse_env("K='a \"b\" c'") == {"K": 'a "b" c'}
+bad = [("A=1\nNOT_A_PAIR\n", 2), ("A=1\nB=2\n1BAD=3", 3), ('X="unterminated', 1), ("A=1\n\nX='oops", 3),
+       ('A=1\nX="a" b', 2), ("MY-KEY=1", 1), ("A=1\nB=\"x\\\"", 2)]
+for src, line in bad:
+    try:
+        parse_env(src)
+    except ValueError as e:
+        assert re.search(rf"(?<!\d){line}(?!\d)", str(e)), (src, str(e))
+    else:
+        raise AssertionError(f"should raise for {src!r}")
+'''

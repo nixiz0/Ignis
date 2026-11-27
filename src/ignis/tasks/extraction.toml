@@ -1,0 +1,749 @@
+# Extraction: messy real-world text (receipts, emails, invoices, SMS, listings) to clean JSON with a given schema.
+# Traps: voided lines, crossed-out old prices, quoted older emails, locale-dependent dates, comma decimals.
+
+[[task]]
+id = "extraction.restaurant-receipt"
+category = "extraction"
+title = "Restaurant receipt with a voided line and VAT included"
+quick = true
+tags = ["receipt", "money", "dates"]
+prompt = '''
+Extract this receipt (a UK restaurant, dates are DD/MM/YYYY) into JSON.
+
+```
+THE COPPER KETTLE
+14 Mill Lane, Harrowgate
+VAT No. GB 284 1937 55
+Table 7   Covers 2   Server: Dana
+08/03/2026 19:42
+--------------------------------------
+2 x Soup of the day      @5.50   11.00
+1 x Fish & chips                 14.95
+1 x Halloumi burger              12.50
+1 x Sticky toffee pudding         6.25
+1 x Sticky toffee pudding         6.25  VOID
+2 x Lime soda            @3.20    6.40
+--------------------------------------
+TOTAL                            51.10
+  incl. VAT 20%                   8.52
+Paid: VISA contactless  **** 4471
+Thank you! Service not included.
+```
+
+Schema (reply with the JSON only):
+{
+  "restaurant": string,
+  "date": "YYYY-MM-DD",
+  "items": [{"name": string, "quantity": integer, "line_total": number}],   // only items actually charged
+  "total": number,
+  "vat": number,
+  "card_last4": string
+}
+'''
+reference = '''{"restaurant": "The Copper Kettle", "date": "2026-03-08", "items": [{"name": "Soup of the day", "quantity": 2, "line_total": 11.00}, {"name": "Fish & chips", "quantity": 1, "line_total": 14.95}, {"name": "Halloumi burger", "quantity": 1, "line_total": 12.50}, {"name": "Sticky toffee pudding", "quantity": 1, "line_total": 6.25}, {"name": "Lime soda", "quantity": 2, "line_total": 6.40}], "total": 51.10, "vat": 8.52, "card_last4": "4471"}'''
+wrong = [
+  '''{"restaurant": "The Copper Kettle", "date": "2026-03-08", "items": [{"name": "Soup of the day", "quantity": 2, "line_total": 11.00}, {"name": "Fish & chips", "quantity": 1, "line_total": 14.95}, {"name": "Halloumi burger", "quantity": 1, "line_total": 12.50}, {"name": "Sticky toffee pudding", "quantity": 2, "line_total": 12.50}, {"name": "Lime soda", "quantity": 2, "line_total": 6.40}], "total": 51.10, "vat": 8.52, "card_last4": "4471"}''',
+  '''{"restaurant": "The Copper Kettle", "date": "2026-08-03", "items": [{"name": "Soup of the day", "quantity": 2, "line_total": 11.00}, {"name": "Fish & chips", "quantity": 1, "line_total": 14.95}, {"name": "Halloumi burger", "quantity": 1, "line_total": 12.50}, {"name": "Sticky toffee pudding", "quantity": 1, "line_total": 6.25}, {"name": "Lime soda", "quantity": 2, "line_total": 6.40}], "total": 51.10, "vat": 8.52, "card_last4": "4471"}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+restaurant = { "$regex" = "copper kettle" }
+date = "2026-03-08"
+total = 51.10
+vat = 8.52
+card_last4 = "4471"
+items = [
+  { name = { "$regex" = "soup" }, quantity = 2, line_total = 11.00 },
+  { name = { "$regex" = "fish" }, quantity = 1, line_total = 14.95 },
+  { name = { "$regex" = "halloumi" }, quantity = 1, line_total = 12.50 },
+  { name = { "$regex" = "toffee" }, quantity = 1, line_total = 6.25 },
+  { name = { "$regex" = "lime" }, quantity = 2, line_total = 6.40 },
+]
+
+[[task]]
+id = "extraction.flight-confirmation"
+category = "extraction"
+title = "Flight booking email with a schedule change"
+quick = true
+tags = ["travel", "email"]
+prompt = '''
+Pull the flight details out of this confirmation email as JSON.
+
+---
+Subject: Your Aeralis booking is confirmed – ref QX7K2M
+
+Dear Ms Halvorsen,
+
+Thank you for booking with Aeralis. Please note the SCHEDULE CHANGE on your outbound flight below (old time struck through).
+
+Booking reference (PNR): QX7K2M
+Passenger: HALVORSEN/INGRID MS
+
+OUTBOUND – Thu 14 May 2026
+AE 1184   Edinburgh (EDI) → Lisbon (LIS)
+Departs   ~~07:15~~  07:50
+Arrives   11:05 local time, Terminal 1
+
+RETURN – Mon 18 May 2026
+AE 1191   Lisbon (LIS) → Edinburgh (EDI)
+Departs   18:40, Terminal 1
+Arrives   21:30
+
+Baggage: 1 x 23 kg checked bag per passenger.
+Booking made on 02/02/2026 · Total paid: £286.40
+---
+
+Schema (JSON only, times as 24h "HH:MM", local times as printed):
+{
+  "pnr": string,
+  "passenger_last_name": string,
+  "flights": [{"flight_number": string, "from": IATA code, "to": IATA code, "date": "YYYY-MM-DD",
+               "departure_time": "HH:MM", "arrival_time": "HH:MM",
+               "departure_terminal": string or null if not stated}],
+  "total_paid": number,
+  "currency": ISO code
+}
+'''
+reference = '''{"pnr": "QX7K2M", "passenger_last_name": "Halvorsen", "flights": [{"flight_number": "AE1184", "from": "EDI", "to": "LIS", "date": "2026-05-14", "departure_time": "07:50", "arrival_time": "11:05", "departure_terminal": null}, {"flight_number": "AE1191", "from": "LIS", "to": "EDI", "date": "2026-05-18", "departure_time": "18:40", "arrival_time": "21:30", "departure_terminal": "1"}], "total_paid": 286.40, "currency": "GBP"}'''
+wrong = [
+  '''{"pnr": "QX7K2M", "passenger_last_name": "Halvorsen", "flights": [{"flight_number": "AE1184", "from": "EDI", "to": "LIS", "date": "2026-05-14", "departure_time": "07:15", "arrival_time": "11:05", "departure_terminal": null}, {"flight_number": "AE1191", "from": "LIS", "to": "EDI", "date": "2026-05-18", "departure_time": "18:40", "arrival_time": "21:30", "departure_terminal": "1"}], "total_paid": 286.40, "currency": "GBP"}''',
+  '''{"pnr": "QX7K2M", "passenger_last_name": "Halvorsen", "flights": [{"flight_number": "AE1184", "from": "EDI", "to": "LIS", "date": "2026-05-14", "departure_time": "07:50", "arrival_time": "11:05", "departure_terminal": "1"}, {"flight_number": "AE1191", "from": "LIS", "to": "EDI", "date": "2026-05-18", "departure_time": "18:40", "arrival_time": "21:30", "departure_terminal": null}], "total_paid": 286.40, "currency": "GBP"}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+pnr = "QX7K2M"
+passenger_last_name = { "$regex" = "halvorsen" }
+total_paid = 286.40
+currency = "GBP"
+flights = [
+  { flight_number = { "$regex" = '^AE\s?1184$' }, from = "EDI", to = "LIS", date = "2026-05-14", departure_time = { "$regex" = '^0?7:50$' }, arrival_time = "11:05" },
+  { flight_number = { "$regex" = '^AE\s?1191$' }, from = "LIS", to = "EDI", date = "2026-05-18", departure_time = "18:40", arrival_time = "21:30", departure_terminal = { "$regex" = '^(terminal\s*)?1$' } },
+]
+
+[[task]]
+id = "extraction.fr-facture-tva"
+category = "extraction"
+title = "Facture française : HT, TVA 20 %, acompte, SIRET et échéance"
+lang = "fr"
+tags = ["facture", "argent", "dates"]
+prompt = '''
+Extrais les informations de cette facture en JSON (dates françaises JJ/MM/AAAA).
+
+```
+ATELIER BOISELLE SARL
+12 rue des Tanneurs – 69007 Lyon
+SIRET : 812 547 309 00027 – TVA intracom. FR41812547309
+                                          FACTURE N° F-2026-0147
+                                          Lyon, le 03/04/2026
+Client : Café Marguerite – 4 place Sathonay – 69001 Lyon
+
+Désignation                     Qté     PU HT    Montant HT
+Table chêne massif 80x80          3    420,00      1 260,00
+Chaise bistrot hêtre             12     68,50        822,00
+Livraison et montage              1    150,00        150,00
+                                         Total HT     2 232,00
+                                         TVA 20 %       446,40
+                                         Total TTC    2 678,40
+Acompte versé le 15/03/2026                            -800,00
+NET À PAYER                                          1 878,40 €
+
+Échéance : 30 jours date de facture, soit le 03/05/2026.
+Pénalités de retard : 3 fois le taux d'intérêt légal. Indemnité forfaitaire de recouvrement : 40 €.
+```
+
+Schéma attendu (réponds uniquement avec le JSON ; montants en nombres avec un point décimal ; dates au format AAAA-MM-JJ ; SIRET en chaîne de 14 chiffres sans espaces) :
+{
+  "fournisseur": string,
+  "client": string,
+  "numero_facture": string,
+  "date_facture": "AAAA-MM-JJ",
+  "date_echeance": "AAAA-MM-JJ",
+  "siret": string,
+  "lignes": [{"designation": string, "quantite": nombre, "prix_unitaire_ht": nombre, "montant_ht": nombre}],
+  "total_ht": nombre,
+  "tva": nombre,
+  "total_ttc": nombre,
+  "acompte": nombre,
+  "net_a_payer": nombre
+}
+'''
+reference = '''{"fournisseur": "Atelier Boiselle SARL", "client": "Café Marguerite", "numero_facture": "F-2026-0147", "date_facture": "2026-04-03", "date_echeance": "2026-05-03", "siret": "81254730900027", "lignes": [{"designation": "Table chêne massif 80x80", "quantite": 3, "prix_unitaire_ht": 420.00, "montant_ht": 1260.00}, {"designation": "Chaise bistrot hêtre", "quantite": 12, "prix_unitaire_ht": 68.50, "montant_ht": 822.00}, {"designation": "Livraison et montage", "quantite": 1, "prix_unitaire_ht": 150.00, "montant_ht": 150.00}], "total_ht": 2232.00, "tva": 446.40, "total_ttc": 2678.40, "acompte": 800.00, "net_a_payer": 1878.40}'''
+wrong = [
+  '''{"fournisseur": "Atelier Boiselle SARL", "client": "Café Marguerite", "numero_facture": "F-2026-0147", "date_facture": "2026-03-04", "date_echeance": "2026-03-05", "siret": "81254730900027", "lignes": [{"designation": "Table chêne massif 80x80", "quantite": 3, "prix_unitaire_ht": 420.00, "montant_ht": 1260.00}, {"designation": "Chaise bistrot hêtre", "quantite": 12, "prix_unitaire_ht": 68.50, "montant_ht": 822.00}, {"designation": "Livraison et montage", "quantite": 1, "prix_unitaire_ht": 150.00, "montant_ht": 150.00}], "total_ht": 2232.00, "tva": 446.40, "total_ttc": 2678.40, "acompte": 800.00, "net_a_payer": 1878.40}''',
+  '''{"fournisseur": "Atelier Boiselle SARL", "client": "Café Marguerite", "numero_facture": "F-2026-0147", "date_facture": "2026-04-03", "date_echeance": "2026-05-03", "siret": "812547309", "lignes": [{"designation": "Table chêne massif 80x80", "quantite": 3, "prix_unitaire_ht": 420.00, "montant_ht": 1260.00}, {"designation": "Chaise bistrot hêtre", "quantite": 12, "prix_unitaire_ht": 68.50, "montant_ht": 822.00}, {"designation": "Livraison et montage", "quantite": 1, "prix_unitaire_ht": 150.00, "montant_ht": 150.00}], "total_ht": 2232.00, "tva": 446.40, "total_ttc": 1878.40, "acompte": 800.00, "net_a_payer": 1878.40}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+fournisseur = { "$regex" = "boiselle" }
+client = { "$regex" = "marguerite" }
+numero_facture = "F-2026-0147"
+date_facture = "2026-04-03"
+date_echeance = "2026-05-03"
+siret = "81254730900027"
+total_ht = 2232.00
+tva = 446.40
+total_ttc = 2678.40
+acompte = { "$any" = [800.00, -800.00] }
+net_a_payer = 1878.40
+lignes = [
+  { designation = { "$regex" = "table" }, quantite = 3, prix_unitaire_ht = 420.00, montant_ht = 1260.00 },
+  { designation = { "$regex" = "chaise" }, quantite = 12, prix_unitaire_ht = 68.50, montant_ht = 822.00 },
+  { designation = { "$regex" = "livraison" }, quantite = 1, prix_unitaire_ht = 150.00, montant_ht = 150.00 },
+]
+
+[[task]]
+id = "extraction.appointment-sms"
+category = "extraction"
+title = "Rescheduled dental appointment SMS with US dates"
+quick = true
+tags = ["sms", "dates", "health"]
+prompt = '''
+I'm in the US and today is Friday, February 20, 2026. I got this text — turn it into JSON for my calendar app.
+
+"Brightside Dental: Hi Sam! Your appt w/ Dr. Okafor has been MOVED from 02/26 to Tue 03/10 at 2:45pm. Location: 118 Alder St, Suite 4. Reply C to confirm or R to reschedule. Cancellations <24h are charged $40. Txt STOP to opt out"
+
+Schema (JSON only):
+{
+  "practice": string,
+  "practitioner": string,
+  "date": "YYYY-MM-DD",          // the new appointment
+  "time": "HH:MM" (24h),
+  "previous_date": "YYYY-MM-DD" or null,
+  "address": string,
+  "confirm_reply": string,       // what to text back to confirm
+  "late_cancellation_fee": number or null
+}
+'''
+reference = '''{"practice": "Brightside Dental", "practitioner": "Dr. Okafor", "date": "2026-03-10", "time": "14:45", "previous_date": "2026-02-26", "address": "118 Alder St, Suite 4", "confirm_reply": "C", "late_cancellation_fee": 40}'''
+wrong = [
+  '''{"practice": "Brightside Dental", "practitioner": "Dr. Okafor", "date": "2026-10-03", "time": "14:45", "previous_date": "2026-02-26", "address": "118 Alder St, Suite 4", "confirm_reply": "C", "late_cancellation_fee": 40}''',
+  '''{"practice": "Brightside Dental", "practitioner": "Dr. Okafor", "date": "2026-02-26", "time": "2:45", "previous_date": null, "address": "118 Alder St, Suite 4", "confirm_reply": "C", "late_cancellation_fee": 40}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+practice = { "$regex" = "brightside" }
+practitioner = { "$regex" = "okafor" }
+date = "2026-03-10"
+time = "14:45"
+previous_date = "2026-02-26"
+address = { "$regex" = '118 Alder' }
+confirm_reply = { "$regex" = '^\W*C\W*$' }
+late_cancellation_fee = 40
+
+[[task]]
+id = "extraction.job-posting"
+category = "extraction"
+title = "Job posting: salary range, hybrid policy, required vs nice-to-have skills"
+tags = ["jobs", "lists"]
+prompt = '''
+Extract this job ad into JSON.
+
+---
+Data Engineer (m/f/d) – Brightwater Analytics, Rotterdam
+
+We're a 60-person analytics consultancy helping ports and shipping companies make sense of their data. You'll join a team of six and work alongside our Spark specialists on pipelines that ingest millions of AIS messages a day.
+
+What you bring:
+• 3+ years building production data pipelines
+• Strong Python and SQL
+• Experience with Airflow (or a similar orchestrator) and dbt
+
+Bonus points: Kubernetes, Terraform.
+
+What we offer: €58,000–€68,000 gross per year depending on experience, plus an annual bonus, 27 days of holiday and a learning budget.
+
+Where: hybrid. Update 12/01: we originally posted 3 office days a week — it is now 2 days per week in our Rotterdam office, the rest from home.
+
+Apply by 31 January 2027 via our careers page. No agencies please.
+---
+
+Schema (JSON only):
+{
+  "title": string,
+  "company": string,
+  "city": string,
+  "salary_min": number, "salary_max": number, "currency": ISO code,
+  "remote_policy": "remote" | "hybrid" | "onsite",
+  "office_days_per_week": integer or null,
+  "min_years_experience": integer or null,
+  "required_skills": [tools/languages that are required, short names],
+  "nice_to_have": [tools that are a bonus, short names],
+  "application_deadline": "YYYY-MM-DD"
+}
+'''
+reference = '''{"title": "Data Engineer", "company": "Brightwater Analytics", "city": "Rotterdam", "salary_min": 58000, "salary_max": 68000, "currency": "EUR", "remote_policy": "hybrid", "office_days_per_week": 2, "min_years_experience": 3, "required_skills": ["Python", "SQL", "Airflow", "dbt"], "nice_to_have": ["Kubernetes", "Terraform"], "application_deadline": "2027-01-31"}'''
+wrong = [
+  '''{"title": "Data Engineer", "company": "Brightwater Analytics", "city": "Rotterdam", "salary_min": 58000, "salary_max": 68000, "currency": "EUR", "remote_policy": "hybrid", "office_days_per_week": 3, "min_years_experience": 3, "required_skills": ["Python", "SQL", "Airflow", "dbt"], "nice_to_have": ["Kubernetes", "Terraform"], "application_deadline": "2027-01-31"}''',
+  '''{"title": "Data Engineer", "company": "Brightwater Analytics", "city": "Rotterdam", "salary_min": 58000, "salary_max": 68000, "currency": "EUR", "remote_policy": "hybrid", "office_days_per_week": 2, "min_years_experience": 3, "required_skills": ["Python", "SQL", "Airflow", "dbt", "Spark"], "nice_to_have": ["Kubernetes", "Terraform"], "application_deadline": "2027-01-31"}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+title = { "$regex" = "data engineer" }
+company = { "$regex" = "brightwater" }
+city = "Rotterdam"
+salary_min = 58000
+salary_max = 68000
+currency = "EUR"
+remote_policy = "hybrid"
+office_days_per_week = 2
+min_years_experience = 3
+required_skills = [{ "$regex" = "python" }, { "$regex" = '^\W*sql\W*$' }, { "$regex" = "airflow" }, { "$regex" = "dbt" }]
+nice_to_have = [{ "$regex" = "kubernetes|k8s" }, { "$regex" = "terraform" }]
+application_deadline = "2027-01-31"
+
+[[task]]
+id = "extraction.fr-releve-bancaire"
+category = "extraction"
+title = "Catégoriser des lignes de relevé bancaire (montants à virgule)"
+lang = "fr"
+tags = ["banque", "argent", "classification"]
+prompt = '''
+Voici mes opérations de mars 2026 (dates d'opération au format JJ/MM, première colonne). Classe-les et calcule les totaux.
+
+```
+02/03  PRLV SEPA EDF CLIENTS PARTICULIERS              -78,40
+04/03  CB CARREFOUR MARKET 03/03                        -62,15
+05/03  VIR SEPA RECU SALAIRE TECHNOVA SAS            +2 431,77
+09/03  CB SNCF CONNECT                                  -54,00
+11/03  PRLV FREE MOBILE                                 -19,99
+14/03  CB PHARMACIE DU MARCHE                           -12,60
+18/03  VIR INSTANTANE A M. DUBOIS LOYER MARS           -720,00
+```
+
+Catégories autorisées : "alimentation", "logement", "energie", "transport", "telecom", "sante", "revenus".
+
+Réponds uniquement avec ce JSON (dates AAAA-MM-JJ = date d'opération de la première colonne ; montants en nombres, négatifs pour les débits) :
+{
+  "operations": [{"date": "AAAA-MM-JJ", "montant": nombre, "categorie": string}],
+  "total_debits": nombre positif (somme des débits),
+  "total_credits": nombre positif (somme des crédits)
+}
+'''
+reference = '''{"operations": [{"date": "2026-03-02", "montant": -78.40, "categorie": "energie"}, {"date": "2026-03-04", "montant": -62.15, "categorie": "alimentation"}, {"date": "2026-03-05", "montant": 2431.77, "categorie": "revenus"}, {"date": "2026-03-09", "montant": -54.00, "categorie": "transport"}, {"date": "2026-03-11", "montant": -19.99, "categorie": "telecom"}, {"date": "2026-03-14", "montant": -12.60, "categorie": "sante"}, {"date": "2026-03-18", "montant": -720.00, "categorie": "logement"}], "total_debits": 947.14, "total_credits": 2431.77}'''
+wrong = [
+  '''{"operations": [{"date": "2026-03-02", "montant": -78.40, "categorie": "energie"}, {"date": "2026-03-03", "montant": -62.15, "categorie": "alimentation"}, {"date": "2026-03-05", "montant": 2431.77, "categorie": "revenus"}, {"date": "2026-03-09", "montant": -54.00, "categorie": "transport"}, {"date": "2026-03-11", "montant": -19.99, "categorie": "telecom"}, {"date": "2026-03-14", "montant": -12.60, "categorie": "sante"}, {"date": "2026-03-18", "montant": -720.00, "categorie": "logement"}], "total_debits": 947.14, "total_credits": 2431.77}''',
+  '''{"operations": [{"date": "2026-03-02", "montant": -78.40, "categorie": "logement"}, {"date": "2026-03-04", "montant": -62.15, "categorie": "alimentation"}, {"date": "2026-03-05", "montant": 2431.77, "categorie": "revenus"}, {"date": "2026-03-09", "montant": -54.00, "categorie": "transport"}, {"date": "2026-03-11", "montant": -19.99, "categorie": "telecom"}, {"date": "2026-03-14", "montant": -12.60, "categorie": "sante"}, {"date": "2026-03-18", "montant": -720.00, "categorie": "logement"}], "total_debits": 937.14, "total_credits": 2431.77}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+total_debits = { "$any" = [947.14, -947.14] }
+total_credits = 2431.77
+operations = [
+  { date = "2026-03-02", montant = -78.40, categorie = "energie" },
+  { date = "2026-03-04", montant = -62.15, categorie = "alimentation" },
+  { date = "2026-03-05", montant = 2431.77, categorie = "revenus" },
+  { date = "2026-03-09", montant = -54.00, categorie = "transport" },
+  { date = "2026-03-11", montant = -19.99, categorie = "telecom" },
+  { date = "2026-03-14", montant = -12.60, categorie = "sante" },
+  { date = "2026-03-18", montant = -720.00, categorie = "logement" },
+]
+
+[[task]]
+id = "extraction.apartment-listing"
+category = "extraction"
+title = "Rental listing with a price drop, European number format and a fake bedroom"
+tags = ["housing", "money"]
+prompt = '''
+Turn this rental listing (Belgium: "." is the thousands separator) into JSON.
+
+---
+*** PRICE DROP *** Bright 2-bed flat, Rue des Tilleuls, Ixelles (Brussels)
+~~€1.390~~ now €1.290/month + €85 monthly charges (heating & water)
+68 m² · 3rd floor (no lift, sorry!) · 2 bedrooms + small office (no window, not a bedroom)
+Unfurnished apart from the fitted kitchen. Available from 1 February 2027.
+Deposit: 2 months' rent (€2.580), on a blocked bank account.
+Pets: a cat lived here before — the owner is fine with cats, but no dogs.
+Minimum lease 3 years. Viewings on Saturday mornings, call Joëlle (no WhatsApp).
+---
+
+Schema (JSON only; numbers as plain numbers, e.g. 1500 not "1.500"):
+{
+  "rent_per_month": number,          // current rent, excluding charges
+  "charges_per_month": number or null,
+  "deposit": number,
+  "bedrooms": integer,
+  "surface_m2": number,
+  "floor": integer,
+  "elevator": boolean,
+  "furnished": boolean,
+  "available_from": "YYYY-MM-DD",
+  "cats_allowed": boolean or null,
+  "dogs_allowed": boolean or null,
+  "min_lease_years": number or null
+}
+'''
+reference = '''{"rent_per_month": 1290, "charges_per_month": 85, "deposit": 2580, "bedrooms": 2, "surface_m2": 68, "floor": 3, "elevator": false, "furnished": false, "available_from": "2027-02-01", "cats_allowed": true, "dogs_allowed": false, "min_lease_years": 3}'''
+wrong = [
+  '''{"rent_per_month": 1390, "charges_per_month": 85, "deposit": 2580, "bedrooms": 2, "surface_m2": 68, "floor": 3, "elevator": false, "furnished": false, "available_from": "2027-02-01", "cats_allowed": true, "dogs_allowed": false, "min_lease_years": 3}''',
+  '''{"rent_per_month": 1290, "charges_per_month": 85, "deposit": 2580, "bedrooms": 3, "surface_m2": 68, "floor": 3, "elevator": false, "furnished": true, "available_from": "2027-02-01", "cats_allowed": true, "dogs_allowed": null, "min_lease_years": 3}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+rent_per_month = 1290
+charges_per_month = 85
+deposit = 2580
+bedrooms = 2
+surface_m2 = 68
+floor = 3
+elevator = false
+furnished = false
+available_from = "2027-02-01"
+cats_allowed = true
+dogs_allowed = false
+min_lease_years = 3
+
+[[task]]
+id = "extraction.delivery-delay-thread"
+category = "extraction"
+title = "Delivery delay email thread: only the latest message counts"
+tags = ["email", "ecommerce", "dates"]
+prompt = '''
+Extract the CURRENT delivery situation from this email thread (newest message first; quoted older messages may be out of date).
+
+---
+From: Orla – Fernhill Home <support@fernhillhome.example>
+To: Marcus Reid
+Date: Wed, 21 Oct 2026 09:12
+Subject: RE: RE: Order FH-55821 – where is my sofa?
+
+Hi Marcus,
+
+Quick update, and apologies again. The warehouse has now confirmed a new date: your Arden 3-seater sofa will be delivered on Tuesday 3 November by our partner Kestrel Freight, between 08:00 and 12:00. The new tracking number is KF-0093317-UK — the one I gave you last week was for the cushions, which have already arrived.
+
+As a goodwill gesture we've refunded the £49.00 delivery charge to your original payment method (allow up to 5 working days). This replaces the 10% voucher I mentioned before.
+
+Best,
+Orla
+
+> From: Orla – Fernhill Home
+> Date: Wed, 14 Oct 2026 16:40
+> Hi Marcus, I'm sorry — the sofa is delayed. Our new estimate is Friday 23 October, delivered by Parcelway, tracking PW448120937. We'd like to offer you a 10% voucher on your next order.
+>
+>> From: Marcus Reid
+>> Date: Mon, 12 Oct 2026 08:05
+>> Hello, my order FH-55821 (sofa + 2 cushions) was supposed to arrive on Friday 9 October. Nothing yet. What's going on?
+---
+
+Schema (JSON only):
+{
+  "order_number": string,
+  "item": string,                      // the item still to be delivered
+  "original_delivery_date": "YYYY-MM-DD",
+  "delivery_date": "YYYY-MM-DD",
+  "window_start": "HH:MM", "window_end": "HH:MM",
+  "carrier": string,
+  "tracking_number": string,
+  "compensation_type": "refund" | "voucher" | "none",
+  "compensation_amount": number or null   // in the currency, null for a percentage voucher
+}
+'''
+reference = '''{"order_number": "FH-55821", "item": "Arden 3-seater sofa", "original_delivery_date": "2026-10-09", "delivery_date": "2026-11-03", "window_start": "08:00", "window_end": "12:00", "carrier": "Kestrel Freight", "tracking_number": "KF-0093317-UK", "compensation_type": "refund", "compensation_amount": 49.00}'''
+wrong = [
+  '''{"order_number": "FH-55821", "item": "Arden 3-seater sofa", "original_delivery_date": "2026-10-09", "delivery_date": "2026-10-23", "window_start": null, "window_end": null, "carrier": "Parcelway", "tracking_number": "PW448120937", "compensation_type": "voucher", "compensation_amount": null}''',
+  '''{"order_number": "FH-55821", "item": "Arden 3-seater sofa", "original_delivery_date": "2026-10-09", "delivery_date": "2026-11-03", "window_start": "08:00", "window_end": "12:00", "carrier": "Kestrel Freight", "tracking_number": "KF-0093317-UK", "compensation_type": "voucher", "compensation_amount": 49.00}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+order_number = "FH-55821"
+item = { "$regex" = "sofa" }
+original_delivery_date = "2026-10-09"
+delivery_date = "2026-11-03"
+window_start = { "$regex" = '^0?8:00$' }
+window_end = "12:00"
+carrier = { "$regex" = "kestrel" }
+tracking_number = "KF-0093317-UK"
+compensation_type = "refund"
+compensation_amount = 49.00
+
+[[task]]
+id = "extraction.pharmacy-prescription"
+category = "extraction"
+title = "Pharmacy prescription receipt: dosage schedules, an as-needed drug and an owed item"
+quick = true
+tags = ["health", "receipt", "dates"]
+prompt = '''
+Can you turn my pharmacy receipt into JSON so I can set up reminders? (UK, dates are DD/MM/YYYY.)
+
+```
+HARTLEY PHARMACY
+22 Station Road, Wexmoor
+11/09/2026   10:37
+Patient: Mr Daniel Okonjo      Prescriber: Dr A. Whitfield
+-----------------------------------------------------------
+Rx 1  Amoxicillin 500 mg capsules                     x21
+      Take ONE capsule THREE times a day for 7 days.
+      Space the doses evenly. Finish the course.
+Rx 2  Ibuprofen 400 mg tablets                        x24
+      Take ONE tablet up to THREE times a day with
+      food, only when required for pain.
+Rx 3  Omeprazole 20 mg gastro-resistant capsules      x28
+      Take ONE capsule each morning before breakfast.
+      ** OWING ** Out of stock: nothing supplied today.
+      Ready to collect from 14/09/2026 (bring this slip).
+-----------------------------------------------------------
+Prescription charge: 3 items @ 9.90          29.70
+Paid by card                                 29.70
+```
+
+Schema (JSON only):
+{
+  "pharmacy": string,
+  "date": "YYYY-MM-DD",
+  "patient": string,
+  "medicines": [{
+    "name": string,                 // drug name only, e.g. "Paracetamol"
+    "strength_mg": number,
+    "quantity": integer,
+    "max_doses_per_day": integer,
+    "duration_days": integer or null if no fixed duration,
+    "as_needed": boolean,           // true if only taken when required
+    "supplied_today": boolean
+  }],
+  "collect_owed_from": "YYYY-MM-DD" or null,
+  "total_paid": number
+}
+'''
+reference = '''{"pharmacy": "Hartley Pharmacy", "date": "2026-09-11", "patient": "Daniel Okonjo", "medicines": [{"name": "Amoxicillin", "strength_mg": 500, "quantity": 21, "max_doses_per_day": 3, "duration_days": 7, "as_needed": false, "supplied_today": true}, {"name": "Ibuprofen", "strength_mg": 400, "quantity": 24, "max_doses_per_day": 3, "duration_days": null, "as_needed": true, "supplied_today": true}, {"name": "Omeprazole", "strength_mg": 20, "quantity": 28, "max_doses_per_day": 1, "duration_days": null, "as_needed": false, "supplied_today": false}], "collect_owed_from": "2026-09-14", "total_paid": 29.70}'''
+wrong = [
+  '''{"pharmacy": "Hartley Pharmacy", "date": "2026-11-09", "patient": "Daniel Okonjo", "medicines": [{"name": "Amoxicillin", "strength_mg": 500, "quantity": 21, "max_doses_per_day": 3, "duration_days": 7, "as_needed": false, "supplied_today": true}, {"name": "Ibuprofen", "strength_mg": 400, "quantity": 24, "max_doses_per_day": 3, "duration_days": null, "as_needed": true, "supplied_today": true}, {"name": "Omeprazole", "strength_mg": 20, "quantity": 28, "max_doses_per_day": 1, "duration_days": null, "as_needed": false, "supplied_today": false}], "collect_owed_from": "2026-14-09", "total_paid": 29.70}''',
+  '''{"pharmacy": "Hartley Pharmacy", "date": "2026-09-11", "patient": "Daniel Okonjo", "medicines": [{"name": "Amoxicillin", "strength_mg": 500, "quantity": 21, "max_doses_per_day": 3, "duration_days": 7, "as_needed": false, "supplied_today": true}, {"name": "Ibuprofen", "strength_mg": 400, "quantity": 24, "max_doses_per_day": 3, "duration_days": null, "as_needed": false, "supplied_today": true}, {"name": "Omeprazole", "strength_mg": 20, "quantity": 28, "max_doses_per_day": 1, "duration_days": null, "as_needed": false, "supplied_today": true}], "collect_owed_from": null, "total_paid": 29.70}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+pharmacy = { "$regex" = "hartley" }
+date = "2026-09-11"
+patient = { "$regex" = "okonjo" }
+collect_owed_from = "2026-09-14"
+total_paid = 29.70
+medicines = [
+  { name = { "$regex" = "amoxicillin" }, strength_mg = 500, quantity = 21, max_doses_per_day = 3, duration_days = 7, as_needed = false, supplied_today = true },
+  { name = { "$regex" = "ibuprofen" }, strength_mg = 400, quantity = 24, max_doses_per_day = 3, duration_days = { "$null" = true }, as_needed = true, supplied_today = true },
+  { name = { "$regex" = "omeprazole" }, strength_mg = 20, quantity = 28, max_doses_per_day = 1, duration_days = { "$null" = true }, as_needed = false, supplied_today = false },
+]
+
+[[task]]
+id = "extraction.car-rental-booking"
+category = "extraction"
+title = "One-way car rental: booked vs declined extras, deposit not in the total"
+tags = ["travel", "email", "money"]
+prompt = '''
+Extract this car rental confirmation into JSON for my trip spreadsheet.
+
+---
+Subject: Booking confirmed – Kestrel Drive ref KD-448213
+
+Hi Lena Varga,
+
+Thanks for booking with Kestrel Drive. Here are your details.
+
+PICK-UP    Sat 6 June 2026, 10:00 – Faro Airport (FAO), Arrivals Hall desk
+DROP-OFF   Sat 13 June 2026, 09:30 – Lisbon Oriente station (one-way rental)
+
+Car: Group C – Volkswagen Golf or similar · manual · 5 seats · air con
+
+Price breakdown (EUR)
+  Base rental, 7 days x 38.50                     269.50
+  One-way fee Faro > Lisbon                        60.00
+  Child seat (Group 1), 7 days x 6.00              42.00
+  Additional driver (Marco Varga), 7 days x 8.00   56.00
+  Super Cover (zero excess)            DECLINED     0.00
+  GPS navigation                       DECLINED     0.00
+  ------------------------------------------------------
+  Total charged at booking                        427.50
+
+Security deposit: €1,200 will be blocked on the main driver's credit card at pick-up and released after the car is returned. It is NOT a charge and is not included in the total above.
+Because you declined Super Cover, your excess in case of damage or theft is €1,500.
+
+Fuel policy: full-to-full. Mileage: unlimited. Please bring your driving licence and the credit card used for the booking.
+---
+
+Schema (JSON only):
+{
+  "booking_ref": string,
+  "main_driver": string,
+  "pickup":  {"date": "YYYY-MM-DD", "time": "HH:MM", "location": string},
+  "dropoff": {"date": "YYYY-MM-DD", "time": "HH:MM", "location": string},
+  "rental_days": integer,
+  "transmission": "manual" | "automatic",
+  "extras": [short names of the optional extras actually booked — not the base rental, not fees, not declined options],
+  "total_charged": number,
+  "deposit": number,
+  "excess": number,
+  "fuel_policy": string
+}
+'''
+reference = '''{"booking_ref": "KD-448213", "main_driver": "Lena Varga", "pickup": {"date": "2026-06-06", "time": "10:00", "location": "Faro Airport (FAO)"}, "dropoff": {"date": "2026-06-13", "time": "09:30", "location": "Lisbon Oriente station"}, "rental_days": 7, "transmission": "manual", "extras": ["Child seat", "Additional driver"], "total_charged": 427.50, "deposit": 1200, "excess": 1500, "fuel_policy": "full-to-full"}'''
+wrong = [
+  '''{"booking_ref": "KD-448213", "main_driver": "Lena Varga", "pickup": {"date": "2026-06-06", "time": "10:00", "location": "Faro Airport (FAO)"}, "dropoff": {"date": "2026-06-13", "time": "09:30", "location": "Lisbon Oriente station"}, "rental_days": 7, "transmission": "manual", "extras": ["Child seat", "Additional driver", "Super Cover"], "total_charged": 427.50, "deposit": 1200, "excess": 1500, "fuel_policy": "full-to-full"}''',
+  '''{"booking_ref": "KD-448213", "main_driver": "Lena Varga", "pickup": {"date": "2026-06-06", "time": "10:00", "location": "Faro Airport (FAO)"}, "dropoff": {"date": "2026-06-13", "time": "09:30", "location": "Lisbon Oriente station"}, "rental_days": 7, "transmission": "manual", "extras": ["Child seat", "Additional driver"], "total_charged": 1627.50, "deposit": 1500, "excess": 1200, "fuel_policy": "full-to-full"}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+booking_ref = "KD-448213"
+main_driver = { "$regex" = "lena varga" }
+pickup = { date = "2026-06-06", time = "10:00", location = { "$regex" = "faro" } }
+dropoff = { date = "2026-06-13", time = { "$regex" = '^0?9:30$' }, location = { "$regex" = "oriente" } }
+rental_days = 7
+transmission = "manual"
+extras = [{ "$regex" = "child|seat" }, { "$regex" = "driver" }]
+total_charged = 427.50
+deposit = 1200
+excess = 1500
+fuel_policy = { "$regex" = 'full.{0,4}full' }
+
+[[task]]
+id = "extraction.fr-bulletin-de-paie"
+category = "extraction"
+title = "Bulletin de paie : brut, net imposable, prélèvement à la source et net payé"
+lang = "fr"
+tags = ["paie", "argent", "dates"]
+prompt = '''
+Je tiens un tableau de mes revenus. Extrais les informations de ma fiche de paie en JSON (dates JJ/MM/AAAA).
+
+```
+BULLETIN DE PAIE                    Période du 01/10/2026 au 31/10/2026
+Employeur : BOULANGERIE FERRANDIER SAS – 8 rue Pasteur – 21000 Dijon
+SIRET : 523 418 776 00019 – Code APE 1071C
+Salariée : Mme Camille ROUSSEL – Vendeuse – Entrée le 04/01/2021
+
+Rubrique                             Base       Taux      Montant
+Salaire de base                    151,67 h     12,80     1 941,38
+Heures supplémentaires 25 %          6,00 h     16,00        96,00
+Prime d'ancienneté                                           58,24
+SALAIRE BRUT                                              2 095,62
+Total des cotisations salariales                           -455,80
+NET À PAYER AVANT IMPÔT SUR LE REVENU                     1 639,82
+  Net imposable : 1 712,46
+Impôt sur le revenu prélevé à la source   1 712,46   4,10 %   -70,21
+NET PAYÉ                                                  1 569,61
+Payé par virement le 31/10/2026
+
+Congés payés (jours)   Acquis : 25,0   Pris : 7,0   Solde : 18,0
+```
+
+Schéma (réponds uniquement avec le JSON ; montants en nombres avec un point décimal ; dates AAAA-MM-JJ ; SIRET en chaîne de 14 chiffres sans espaces) :
+{
+  "employeur": string,
+  "salarie": string,
+  "periode_debut": "AAAA-MM-JJ",
+  "periode_fin": "AAAA-MM-JJ",
+  "siret": string,
+  "heures_supplementaires": nombre (en heures),
+  "salaire_brut": nombre,
+  "cotisations_salariales": nombre positif,
+  "net_imposable": nombre,
+  "taux_prelevement_source": nombre (en %),
+  "impot_preleve": nombre positif,
+  "net_paye": nombre (montant réellement viré),
+  "solde_conges_jours": nombre
+}
+'''
+reference = '''{"employeur": "Boulangerie Ferrandier SAS", "salarie": "Camille Roussel", "periode_debut": "2026-10-01", "periode_fin": "2026-10-31", "siret": "52341877600019", "heures_supplementaires": 6, "salaire_brut": 2095.62, "cotisations_salariales": 455.80, "net_imposable": 1712.46, "taux_prelevement_source": 4.10, "impot_preleve": 70.21, "net_paye": 1569.61, "solde_conges_jours": 18}'''
+wrong = [
+  '''{"employeur": "Boulangerie Ferrandier SAS", "salarie": "Camille Roussel", "periode_debut": "2026-10-01", "periode_fin": "2026-10-31", "siret": "52341877600019", "heures_supplementaires": 6, "salaire_brut": 2095.62, "cotisations_salariales": 455.80, "net_imposable": 1712.46, "taux_prelevement_source": 4.10, "impot_preleve": 70.21, "net_paye": 1639.82, "solde_conges_jours": 18}''',
+  '''{"employeur": "Boulangerie Ferrandier SAS", "salarie": "Camille Roussel", "periode_debut": "2026-01-10", "periode_fin": "2026-10-31", "siret": "523418776", "heures_supplementaires": 6, "salaire_brut": 2095.62, "cotisations_salariales": 455.80, "net_imposable": 1712.46, "taux_prelevement_source": 4.10, "impot_preleve": 70.21, "net_paye": 1569.61, "solde_conges_jours": 25}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+employeur = { "$regex" = "ferrandier" }
+salarie = { "$regex" = "roussel" }
+periode_debut = "2026-10-01"
+periode_fin = "2026-10-31"
+siret = "52341877600019"
+heures_supplementaires = 6
+salaire_brut = 2095.62
+cotisations_salariales = { "$any" = [455.80, -455.80] }
+net_imposable = 1712.46
+taux_prelevement_source = { "$any" = [4.10, 0.041] }
+impot_preleve = { "$any" = [70.21, -70.21] }
+net_paye = 1569.61
+solde_conges_jours = 18
+
+[[task]]
+id = "extraction.hotel-folio-dispute"
+category = "extraction"
+title = "Hotel folio with a charge the guest disputes, deposit already paid"
+tags = ["travel", "money", "dates"]
+prompt = '''
+I'm checking out and the bill looks wrong: I never went to the spa, that massage isn't mine. Everything else is correct. Extract the folio into JSON so I can send it to the front desk. (Dates are DD/MM/YYYY.)
+
+```
+HOTEL MIRADOR DEL PUERTO – GUEST FOLIO
+Guest: Mr Tobias Lindqvist        Room 412        Folio no. 77-30918
+Arrival 18/08/2026   Departure 21/08/2026   Adults 2
+
+Date         Description                              Amount (EUR)
+18/08/2026   Room – Superior Sea View                       145.00
+18/08/2026   City tax (2 guests)                              5.00
+19/08/2026   Room – Superior Sea View                       145.00
+19/08/2026   City tax (2 guests)                              5.00
+19/08/2026   Restaurant El Faro – dinner, table 9            62.40
+20/08/2026   Room – Superior Sea View                       145.00
+20/08/2026   City tax (2 guests)                              5.00
+20/08/2026   Minibar                                         18.50
+20/08/2026   Spa – couples massage 60 min                   120.00
+21/08/2026   Late check-out until 14:00                      30.00
+                                               TOTAL        680.90
+             Deposit paid at booking                      -145.00
+                                               BALANCE DUE  535.90
+```
+
+Schema (JSON only):
+{
+  "hotel": string,
+  "guest": string,
+  "room": string,
+  "folio_number": string,
+  "check_in": "YYYY-MM-DD",
+  "check_out": "YYYY-MM-DD",
+  "nights": integer,
+  "room_rate_per_night": number,
+  "city_tax_total": number,
+  "disputed_charge": {"date": "YYYY-MM-DD", "description": string, "amount": number},
+  "balance_due_as_billed": number,
+  "balance_due_without_disputed_charge": number
+}
+'''
+reference = '''{"hotel": "Hotel Mirador del Puerto", "guest": "Tobias Lindqvist", "room": "412", "folio_number": "77-30918", "check_in": "2026-08-18", "check_out": "2026-08-21", "nights": 3, "room_rate_per_night": 145.00, "city_tax_total": 15.00, "disputed_charge": {"date": "2026-08-20", "description": "Spa – couples massage 60 min", "amount": 120.00}, "balance_due_as_billed": 535.90, "balance_due_without_disputed_charge": 415.90}'''
+wrong = [
+  '''{"hotel": "Hotel Mirador del Puerto", "guest": "Tobias Lindqvist", "room": "412", "folio_number": "77-30918", "check_in": "2026-08-18", "check_out": "2026-08-21", "nights": 3, "room_rate_per_night": 145.00, "city_tax_total": 15.00, "disputed_charge": {"date": "2026-08-20", "description": "Spa – couples massage 60 min", "amount": 120.00}, "balance_due_as_billed": 535.90, "balance_due_without_disputed_charge": 560.90}''',
+  '''{"hotel": "Hotel Mirador del Puerto", "guest": "Tobias Lindqvist", "room": "412", "folio_number": "77-30918", "check_in": "2026-08-18", "check_out": "2026-08-21", "nights": 4, "room_rate_per_night": 145.00, "city_tax_total": 5.00, "disputed_charge": {"date": "2026-08-20", "description": "Spa – couples massage 60 min", "amount": 120.00}, "balance_due_as_billed": 535.90, "balance_due_without_disputed_charge": 415.90}''',
+]
+
+[task.check]
+type = "json"
+[task.check.expect]
+hotel = { "$regex" = "mirador" }
+guest = { "$regex" = "lindqvist" }
+room = "412"
+folio_number = "77-30918"
+check_in = "2026-08-18"
+check_out = "2026-08-21"
+nights = 3
+room_rate_per_night = 145.00
+city_tax_total = 15.00
+disputed_charge = { date = "2026-08-20", description = { "$regex" = "spa|massage" }, amount = 120.00 }
+balance_due_as_billed = 535.90
+balance_due_without_disputed_charge = 415.90

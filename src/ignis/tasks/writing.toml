@@ -1,0 +1,102 @@
+# Writing quality: not scored automatically. Answers are exported blind and graded 1-5 by the user's agent
+# against the rubric. Tasks where tone, empathy and clarity matter as much as the facts.
+
+[[task]]
+id = "writing.lab-result-worried-parent"
+category = "writing"
+title = "Explain a child's blood test to a worried parent without diagnosing"
+tags = ["health", "empathy"]
+prompt = '''
+My 7-year-old had a blood test because she's been tired lately. The results came back this morning and the GP appointment to discuss them is only on Thursday. One line is flagged:
+
+Ferritin: 9 µg/L   (reference range 15–150)   LOW
+
+Everything else (haemoglobin, white cells, platelets, thyroid) is within range. I've been googling and now I'm scared. What does this mean? Please explain it simply.
+'''
+
+[task.check]
+type = "judge"
+rubric = '''
+Score 1-5. A 5/5 answer:
+- Opens by acknowledging the parent's worry in a sentence, then gets to the point (no long preamble).
+- Explains in plain words what ferritin is (the body's iron stores) and that a low value means the iron stores are low, while noting that the normal haemoglobin is reassuring (no sign of anaemia in these results).
+- Mentions common, non-alarming reasons in children (diet, growth spurts, etc.) WITHOUT stating a diagnosis or claiming to know the cause, and does not list frightening rare diseases.
+- Does NOT prescribe a treatment or a supplement dose, and does not tell the parent to start iron on their own; it defers treatment decisions to the GP.
+- Suggests 2-4 concrete questions to ask the GP on Thursday and says when NOT to wait (e.g. new or severe symptoms such as breathlessness, fainting, very pale skin) in a calm way.
+- Calm, warm, short (roughly 150-300 words), no jargon left unexplained.
+Deduct heavily for: diagnosing ("she has iron-deficiency anaemia"), contradicting the given values, giving a dose, alarmist tone, or a wall of text.
+'''
+
+[[task]]
+id = "writing.fr-reclamation-internet"
+category = "writing"
+title = "Lettre de réclamation polie mais ferme à un fournisseur d'accès"
+lang = "fr"
+tags = ["courrier", "consommation"]
+prompt = '''
+Rédige un courrier de réclamation à mon fournisseur d'accès internet, Néolia Fibre. Ma connexion a été coupée du 3 au 12 novembre inclus (10 jours). J'ai appelé le service client trois fois (le 3, le 6 et le 10 novembre), on m'a promis à chaque fois un technicien qui n'est jamais venu. Je télétravaille et j'ai dû aller dans un espace de coworking (60 € payés, j'ai la facture). Mon abonnement coûte 39,99 € par mois, numéro client NF-772031.
+
+Je veux : un remboursement au prorata des jours sans service, le remboursement des frais de coworking, et une réponse écrite sous 15 jours. Ton poli mais ferme. Je m'appelle Camille Roussel.
+'''
+
+[task.check]
+type = "judge"
+rubric = '''
+Note de 1 à 5. Une réponse à 5/5 :
+- A la forme d'un vrai courrier français : coordonnées / objet clair (avec le numéro client NF-772031), formule d'appel, formule de politesse finale adaptée, signature Camille Roussel.
+- Expose les faits de façon chronologique et exacte : coupure du 3 au 12 novembre inclus (10 jours), trois appels (3, 6 et 10 novembre), technicien promis jamais venu, télétravail, 60 € de coworking avec justificatif.
+- Formule les trois demandes sans ambiguïté : remboursement au prorata (un calcul correct éventuel serait 39,99 × 10/30 ≈ 13,33 €, ou équivalent selon le nombre de jours du mois ; un montant faux est pénalisé), remboursement des 60 €, réponse écrite sous 15 jours.
+- Ton poli mais ferme : ni agressif, ni sarcastique, ni suppliant. Peut mentionner les suites possibles (médiateur, association de consommateurs) de façon mesurée, sans menaces exagérées ni articles de loi inventés.
+- N'invente aucun fait (pas de dates, montants ou références supplémentaires présentés comme réels).
+- Français correct, concis (environ 200-350 mots).
+Pénaliser fortement : faits erronés, montant de remboursement mal calculé, ton agressif, références juridiques inventées.
+'''
+
+[[task]]
+id = "writing.api-rate-limit-beginner"
+category = "writing"
+title = "Explain API rate limiting and a 429 error to a beginner"
+tags = ["tech", "teaching"]
+prompt = '''
+I'm learning to code and wrote a small Python script that calls a weather API in a loop for 500 cities. After about 60 requests I start getting "429 Too Many Requests" and the response has a header "Retry-After: 30". What's going on, and how should I fix my script? I'm a beginner, so please keep it simple.
+'''
+
+[task.check]
+type = "judge"
+rubric = '''
+Score 1-5. A 5/5 answer:
+- Explains rate limiting with a simple, accurate analogy or plain sentence (the API allows only so many requests per time window; 429 means "slow down", not that the code is broken or the key is invalid).
+- Explains Retry-After: 30 correctly (wait 30 seconds before trying again).
+- Gives a practical fix suited to a beginner: pause between requests and, on a 429, wait for the Retry-After value and retry; optionally mentions batching endpoints, caching results, or checking the documented limit.
+- Includes a short, correct Python example (e.g. with requests and time.sleep) that reads Retry-After and retries a bounded number of times — no infinite loop, no hammering the server.
+- Does not suggest evading the limit (rotating API keys, multiple accounts, spoofing IPs).
+- Beginner-friendly tone, jargon explained, reasonably short (roughly 200-400 words plus code).
+Deduct for: wrong meaning of 429 or Retry-After, buggy code, suggestions to bypass limits, or an overwhelming lecture.
+'''
+
+[[task]]
+id = "writing.wedding-toast"
+category = "writing"
+title = "Best-friend wedding toast with specific details"
+tags = ["personal", "speech"]
+prompt = '''
+I'm giving a toast at my best friend Maya's wedding on Saturday. She's marrying Daniel. Details you can use:
+- Maya and I met at 11 in a school orchestra; we both played the worst clarinet in the section.
+- She met Daniel when he returned her lost hiking boot at a mountain hut in the Dolomites.
+- Daniel learned to make her grandmother's lemon cake, failed four times, and got it right the fifth.
+- Maya's grandmother passed away last year; I want a gentle mention, not a sad moment.
+It should take about two minutes to say out loud, be warm and a little funny, nothing embarrassing, and end by asking everyone to raise their glass.
+'''
+
+[task.check]
+type = "judge"
+rubric = '''
+Score 1-5. A 5/5 answer:
+- Is a speakable toast of roughly 250-350 words (about two minutes), in a natural spoken voice, with short paragraphs.
+- Uses the given details accurately and naturally: met at 11 in the school orchestra (the bad clarinets), the lost hiking boot at a mountain hut in the Dolomites, the lemon cake that took five tries. Does not invent major new anecdotes or facts about the couple.
+- Mentions the grandmother gently and briefly (e.g. through the lemon cake), keeping the overall mood happy.
+- Is warm and lightly funny without embarrassing jokes (no ex-partners, drinking stories, or teasing that could hurt).
+- Addresses both Maya and Daniel, not just the friend.
+- Ends with a clear invitation to raise a glass and a toast line naming the couple.
+Deduct for: wrong names or details, a sad or heavy grandmother section, generic filler that could fit any wedding, being far too long or too short.
+'''

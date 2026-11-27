@@ -1,0 +1,346 @@
+# Everyday reasoning: money, time, units, planning, logic. Every answer computed and checked in Python.
+
+[[task]]
+id = "reasoning.split-bill"
+category = "reasoning"
+title = "Split a restaurant bill when one person did not drink"
+quick = true
+tags = ["money"]
+prompt = '''
+Four friends have dinner. The bill is 138 € in total, which includes two bottles of wine at 24 € each.
+Léa doesn't drink, so the wine is shared equally by the other three only; everything else is split equally by all four.
+They add a 10% tip on the whole bill, split the same way as the item it applies to (the tip on the wine is paid by the wine drinkers).
+How much does Léa pay, in euros?
+'''
+reference = '''Food = 138 - 48 = 90 €, split by 4 = 22.50 €. With 10% tip: 24.75 €.
+ANSWER: 24.75'''
+wrong = ['''Total with tip 151.80 / 4 = 37.95
+ANSWER: 37.95''']
+
+[task.check]
+type = "number"
+answer = 24.75
+tol = 0.01
+
+[[task]]
+id = "reasoning.car-loan-interest"
+category = "reasoning"
+title = "Total interest on an amortizing car loan"
+tags = ["money", "loan"]
+prompt = '''
+I'm borrowing 15,000 € to buy a used car. The bank offers a fixed nominal annual rate of 4.8%, repaid in 48 equal monthly payments.
+Use the standard amortizing loan formula M = P × r / (1 − (1 + r)^(−n)), where P is the amount borrowed, n the number of monthly payments and r the monthly rate = annual rate / 12.
+Round the monthly payment M to the cent, then compute the total interest as 48 × M − 15,000.
+How much interest will I pay in total, in euros?
+'''
+reference = '''r = 0.048 / 12 = 0.004, n = 48.
+M = 15000 × 0.004 / (1 − 1.004^−48) = 344.08 € per month.
+Total paid = 48 × 344.08 = 16,515.84 €, so interest = 1,515.84 €.
+ANSWER: 1515.84'''
+wrong = ['''Simple interest: 15000 × 4.8% × 4 years = 2880 €.
+ANSWER: 2880''', '''Interest = 15000 × 0.048 = 720 per year, half the balance on average over 4 years -> 1440.
+ANSWER: 1440''']
+
+[task.check]
+type = "number"
+answer = 1515.84
+tol = 0.02
+
+[[task]]
+id = "reasoning.coffee-price-per-kg"
+category = "reasoning"
+title = "Cheapest price per kg with supermarket promotions (FR)"
+lang = "fr"
+tags = ["money", "shopping"]
+prompt = '''
+Au supermarché, je compare trois cafés moulus de qualité équivalente :
+- Café A : paquet de 250 g à 4,20 €, en promotion « 3 achetés = le 3e offert » (3 paquets pour le prix de 2).
+- Café B : sachet de 1 kg à 13,90 €, pas de promotion.
+- Café C : paquet de 500 g à 7,40 €, en promotion « le 2e paquet à -50 % ».
+Je profite de chaque promotion au mieux (j'achète exactement le lot nécessaire : 3 paquets de A, ou 2 paquets de C).
+Quel est le prix au kilo le plus bas que je peux obtenir, en euros par kg, arrondi au centime ?
+'''
+reference = '''A : 3 paquets = 750 g pour 2 × 4,20 = 8,40 € → 11,20 €/kg.
+B : 13,90 €/kg.
+C : 2 paquets = 1 kg pour 7,40 + 3,70 = 11,10 € → 11,10 €/kg.
+Le moins cher est C.
+ANSWER: 11,10'''
+wrong = ['''A avec la promo : 8,40 € pour 750 g = 11,20 €/kg, c'est le meilleur.
+ANSWER: 11,20''', '''C : 7,40 € pour 500 g = 14,80 €/kg ; A = 11,20 ; B = 13,90.
+ANSWER: 11.2''']
+
+[task.check]
+type = "number"
+answer = 11.10
+tol = 0.005
+
+[[task]]
+id = "reasoning.cookie-recipe-scaling"
+category = "reasoning"
+title = "Scale a cup-based recipe and convert to grams"
+tags = ["units", "cooking"]
+prompt = '''
+An American cookie recipe makes 24 cookies and uses 1 cup of butter, 3/4 cup of sugar and 2 1/4 cups of flour (plus 2 eggs).
+I want to make 60 cookies and I only have a kitchen scale. Use these conversions: 1 cup of butter = 227 g, 1 cup of sugar = 200 g, 1 cup of flour = 125 g.
+What is the total weight of butter + sugar + flour I need, in grams, rounded to the nearest gram?
+'''
+reference = '''Scale factor = 60 / 24 = 2.5.
+Butter 1 × 227 = 227 g, sugar 0.75 × 200 = 150 g, flour 2.25 × 125 = 281.25 g -> 658.25 g for 24 cookies.
+× 2.5 = 1645.625 g, about 1646 g.
+ANSWER: 1646'''
+wrong = ['''Butter 227 + sugar 150 + flour 281.25 = 658 g.
+ANSWER: 658''', '''Doubling the recipe (48 cookies is close to 60): 2 × 658.25 = 1316.5 g.
+ANSWER: 1317''']
+
+[task.check]
+type = "number"
+answer = 1646
+tol = 1
+
+[[task]]
+id = "reasoning.road-trip-fuel"
+category = "reasoning"
+title = "Share the fuel and toll cost of a round trip"
+quick = true
+tags = ["money", "travel"]
+prompt = '''
+Three friends drive from Lyon to a holiday house 640 km away and come back the same way a week later.
+The car uses 6.5 litres of fuel per 100 km on this trip, fuel costs 1.89 € per litre, and the motorway tolls are 38.40 € each way.
+They split fuel and tolls equally. How much does each person pay, in euros, rounded to the cent?
+'''
+reference = '''Distance: 2 × 640 = 1280 km. Fuel: 1280 × 6.5 / 100 = 83.2 L × 1.89 = 157.248 €.
+Tolls: 2 × 38.40 = 76.80 €. Total 234.048 € / 3 = 78.016 €.
+ANSWER: 78.02'''
+wrong = ['''640 km × 6.5 / 100 = 41.6 L × 1.89 = 78.62 €, + 38.40 = 117.02 €, / 3 = 39.01 €.
+ANSWER: 39.01''', '''Fuel 157.25 € + one toll 38.40 = 195.65 / 3 = 65.22.
+ANSWER: 65.22''']
+
+[task.check]
+type = "number"
+answer = 78.02
+tol = 0.01
+
+[[task]]
+id = "reasoning.meeting-timezone-dst"
+category = "reasoning"
+title = "Convert a meeting time during the US/Europe DST gap"
+quick = true
+tags = ["time"]
+prompt = '''
+Sophie works in Paris and wants a video call with Mark in Chicago on Thursday 12 March 2026 at 17:30 Paris time.
+Careful: on that date the United States has already switched to daylight saving time, but Europe has not yet.
+So on 12 March 2026, Paris is on UTC+1 and Chicago is on UTC−5 (instead of the usual 7-hour difference, it is 6 hours that week).
+What time is the call for Mark in Chicago? Give the time in 24-hour HH:MM format.
+'''
+reference = '''17:30 in Paris (UTC+1) = 16:30 UTC. Chicago is UTC−5, so 16:30 − 5 h = 11:30.
+ANSWER: 11:30'''
+wrong = ['''Paris is 7 hours ahead of Chicago, so 17:30 − 7 h = 10:30.
+ANSWER: 10:30''', '''17:30 − 5 = 12:30.
+ANSWER: 12:30''']
+
+[task.check]
+type = "text"
+mode = "contains"
+accept = ["11:30", "11h30", "11 h 30", "11.30"]
+
+[[task]]
+id = "reasoning.freelance-working-days"
+category = "reasoning"
+title = "Invoice a day rate over working days with a public holiday"
+tags = ["time", "money", "calendar"]
+prompt = '''
+A freelance developer bills 450 € per working day. Her mission runs from Monday 2 November 2026 to Friday 18 December 2026, both days included.
+She works Monday to Friday only. Wednesday 11 November 2026 is a public holiday and is not worked; there are no other holidays or days off in that period.
+How much will she invoice in total for the mission, in euros?
+'''
+reference = '''From Mon 2 Nov to Fri 18 Dec 2026 there are exactly 7 full weeks = 35 weekdays.
+Minus the 11 November holiday = 34 working days. 34 × 450 = 15,300 €.
+ANSWER: 15300'''
+wrong = ['''7 weeks × 5 days = 35 days × 450 = 15,750 €.
+ANSWER: 15750''', '''November has 21 weekdays from the 2nd, minus the holiday = 20; December 1-18 has 13; 33 days × 450.
+ANSWER: 14850''']
+
+[task.check]
+type = "number"
+answer = 15300
+tol = 0.01
+
+[[task]]
+id = "reasoning.team-meeting-slot"
+category = "reasoning"
+title = "Find the meeting slot that fits everyone's constraints"
+tags = ["planning", "logic"]
+prompt = '''
+I need to book a one-hour meeting next week (Monday to Friday, between 09:00 and 17:00) with five colleagues. Their constraints:
+- Amira is out on Tuesday all day. On Monday and Wednesday she only works mornings (available until 12:00).
+- Bruno can't do anything before 11:00 on any day (school run). On Thursday he is in a workshop from 13:00 to 16:00.
+- Chloé doesn't work on Fridays. Every day she is unavailable from 12:00 to 13:30 (lunch and gym).
+- David is in training all day Monday. On Thursday he leaves the office at 16:30.
+- Eva is only available on Wednesday from 14:00 onwards, and on Thursday she is at a client site until 10:30.
+
+Which slot works for all five?
+A) Monday 11:00–12:00
+B) Wednesday 11:00–12:00
+C) Thursday 11:00–12:00
+D) Thursday 15:30–16:30
+E) Thursday 16:00–17:00
+'''
+reference = '''A fails: David is in training on Monday.
+B fails: Eva is only available on Wednesday from 14:00.
+C: Amira is free Thursday, Bruno after 11:00 is fine, Chloé's lunch starts at 12:00, David is in, Eva is back from 10:30. Works.
+D fails: Bruno's workshop runs until 16:00.
+E fails: David leaves at 16:30.
+ANSWER: C'''
+wrong = ['''Bruno is free after his workshop, David is there until 16:30, so Thursday 15:30–16:30 works.
+ANSWER: D''', '''Wednesday morning works for Amira, Bruno and Chloé.
+ANSWER: B''']
+
+[task.check]
+type = "choice"
+answer = "C"
+
+[[task]]
+id = "reasoning.black-friday-percentages"
+category = "reasoning"
+title = "Price raised 20% then discounted 20% plus a coupon (FR)"
+quick = true
+lang = "fr"
+tags = ["money", "percentages"]
+prompt = '''
+Une veste coûtait 80 € en octobre. Début novembre, le magasin augmente son prix de 20 %. Pour le Black Friday, il affiche ensuite « -20 % » sur ce nouveau prix.
+J'ai en plus un bon de fidélité de 10 % de réduction, appliqué sur le prix soldé.
+Combien vais-je payer la veste, en euros ?
+'''
+reference = '''80 × 1,20 = 96 € ; -20 % : 96 × 0,80 = 76,80 € ; bon de 10 % : 76,80 × 0,90 = 69,12 €.
+ANSWER: 69,12'''
+wrong = ['''+20 % puis -20 % s'annulent : 80 €, puis -10 % = 72 €.
+ANSWER: 72''', '''80 € moins 20 % moins 10 % = 80 × 0,70 = 56 €.
+ANSWER: 56''']
+
+[task.check]
+type = "number"
+answer = 69.12
+tol = 0.01
+
+[[task]]
+id = "reasoning.cracked-eggs-probability"
+category = "reasoning"
+title = "Probability of picking at least one cracked egg"
+tags = ["probability"]
+prompt = '''
+A box holds 12 eggs, and 2 of them are cracked (you can't tell which from the outside). I take 3 eggs at random from the box for an omelette.
+What is the probability that at least one of the 3 eggs I took is cracked? Give it as a percentage rounded to one decimal place.
+'''
+reference = '''P(no cracked egg) = C(10,3) / C(12,3) = 120 / 220 = 6/11.
+P(at least one) = 1 − 6/11 = 5/11 ≈ 45.45 %, so 45.5 %.
+ANSWER: 45.5'''
+wrong = ['''Each egg has a 2/12 chance, three eggs: 3 × 2/12 = 50 %.
+ANSWER: 50''', '''1 − (10/12)^3 = 42.1 %.
+ANSWER: 42.1''']
+
+[task.check]
+type = "number"
+answer = 45.5
+tol = 0.06
+
+[[task]]
+id = "reasoning.dryer-electricity-saving"
+category = "reasoning"
+title = "Yearly saving from replacing a tumble dryer"
+quick = true
+tags = ["money", "energy"]
+prompt = '''
+My old tumble dryer is rated 2.4 kW. A drying cycle lasts 1.5 hours, and you can assume it draws the full 2.4 kW for the whole cycle.
+I'm thinking of replacing it with a heat-pump dryer whose energy label says 1.2 kWh per cycle.
+We run 4 cycles a week, 52 weeks a year, and electricity costs 0.2276 € per kWh.
+How much would I save per year on electricity with the heat-pump dryer, in euros, rounded to the cent?
+'''
+reference = '''Old dryer: 2.4 kW × 1.5 h = 3.6 kWh per cycle. New: 1.2 kWh per cycle. Difference 2.4 kWh per cycle.
+Cycles per year: 4 × 52 = 208. Saving: 2.4 × 208 × 0.2276 = 113.6179 €, about 113.62 €.
+ANSWER: 113.62'''
+wrong = ['''2.4 kW − 1.2 kWh = 1.2 kWh per cycle × 208 × 0.2276 = 56.81 €.
+ANSWER: 56.81''', '''Old dryer: 3.6 kWh × 208 × 0.2276 = 170.43 € per year.
+ANSWER: 170.43''']
+
+[task.check]
+type = "number"
+answer = 113.62
+tol = 0.01
+
+[[task]]
+id = "reasoning.gross-to-net-salary"
+category = "reasoning"
+title = "Monthly net salary after contributions and a bracketed tax (FR)"
+lang = "fr"
+tags = ["money", "tax"]
+prompt = '''
+On me propose un poste à 42 000 € brut par an. Pour estimer ce que je toucherai vraiment, j'utilise ces règles simplifiées :
+- Cotisations salariales : 22 % du salaire brut.
+- Revenu imposable = salaire brut − cotisations salariales.
+- Impôt sur le revenu, barème progressif par tranches appliqué au revenu imposable : 0 % jusqu'à 11 000 € ; 11 % pour la part comprise entre 11 000 € et 28 000 € ; 30 % pour la part au-delà de 28 000 €.
+- Salaire net après impôt = revenu imposable − impôt, versé en 12 mensualités égales.
+Combien vais-je toucher par mois, en euros, arrondi au centime ?
+'''
+reference = '''Cotisations : 42 000 × 22 % = 9 240 €. Revenu imposable : 32 760 €.
+Impôt : 11 % × (28 000 − 11 000) = 1 870 € ; 30 % × (32 760 − 28 000) = 1 428 € ; total 3 298 €.
+Net annuel : 32 760 − 3 298 = 29 462 €, soit 29 462 / 12 = 2 455,17 € par mois.
+ANSWER: 2455,17'''
+wrong = ['''Impôt calculé sur le brut : 1 870 + 30 % × 14 000 = 6 070 €. Net : 42 000 − 9 240 − 6 070 = 26 690 €, soit 2 224,17 € par mois.
+ANSWER: 2224,17''', '''Revenu imposable 32 760 € dans la tranche à 30 % : impôt 9 828 €, net 22 932 €, soit 1 911 € par mois.
+ANSWER: 1911''']
+
+[task.check]
+type = "number"
+answer = 2455.17
+tol = 0.01
+
+[[task]]
+id = "reasoning.mortgage-overpayment-interest"
+category = "reasoning"
+title = "Interest saved by a one-off mortgage overpayment"
+tags = ["money", "loan"]
+prompt = '''
+My bank uses a simplified rule for my mortgage: on 31 December of each year, interest of 4% of the balance outstanding on 1 January is added, then my yearly repayments of 12,000 € (in total) are deducted.
+The balance on 1 January 2027 is 150,000 €. I could make a one-off overpayment of 5,000 € on 1 January 2027, which reduces the balance immediately; my yearly repayments would stay at 12,000 €.
+Compared with not overpaying, how much interest in total would I save over the three years 2027, 2028 and 2029? Give the amount in euros, rounded to the cent.
+'''
+reference = '''Without overpayment: 2027 interest 6,000 (balance 144,000), 2028 interest 5,760 (balance 137,760), 2029 interest 5,510.40. Total 17,270.40 €.
+With overpayment (start at 145,000): 2027 interest 5,800 (balance 138,800), 2028 interest 5,552 (balance 132,352), 2029 interest 5,294.08. Total 16,646.08 €.
+Saving: 17,270.40 − 16,646.08 = 624.32 € (= 5,000 × (1.04³ − 1), since the 5,000 gap in the balance grows by the interest it no longer accrues).
+ANSWER: 624.32'''
+wrong = ['''5,000 × 4% = 200 € per year, × 3 years = 600 €.
+ANSWER: 600''', '''5,000 × 4% = 200 € saved.
+ANSWER: 200''']
+
+[task.check]
+type = "number"
+answer = 624.32
+tol = 0.01
+
+[[task]]
+id = "reasoning.detergent-coupon-threshold"
+category = "reasoning"
+title = "Cheapest basket with a spend-threshold coupon"
+tags = ["money", "shopping"]
+prompt = '''
+I need laundry detergent for at least 120 washes. The shop sells two equivalent brands:
+- Brand A: bottle for 40 washes at 11.90 €
+- Brand B: bottle for 60 washes at 17.90 €
+I also have a coupon: 8 € off if the basket total before the discount is 40 € or more. I'm only buying detergent, I can mix brands, and having more than 120 washes is fine (it keeps).
+What is the minimum amount I can pay, in euros?
+'''
+reference = '''Combinations with at least 120 washes:
+- 3 × A (120 washes): 35.70 €, below 40 € so no coupon → 35.70 €
+- 2 × B (120 washes): 35.80 € → 35.80 €
+- 2 × A + 1 × B (140 washes): 41.70 € ≥ 40 €, coupon → 33.70 €
+- 4 × A (160 washes): 47.60 − 8 = 39.60 €; 1 × A + 2 × B (160 washes): 47.70 − 8 = 39.70 €; larger baskets cost more.
+Cheapest: 2 bottles of A and 1 bottle of B for 33.70 €.
+ANSWER: 33.70'''
+wrong = ['''3 bottles of A give exactly 120 washes for 35.70 €, the cheapest per wash.
+ANSWER: 35.70''', '''A costs 0.2975 € per wash and B 0.2983 €, almost the same; 3 × B = 53.70 − 8 = 45.70 €, so the simplest is 2 × B for 35.80 €.
+ANSWER: 35.80''']
+
+[task.check]
+type = "number"
+answer = 33.70
+tol = 0.005

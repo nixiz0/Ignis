@@ -1,0 +1,757 @@
+# Summaries: fictional but plausible source texts written for Ignis. The check wants the key facts (lenient
+# regex alternatives), nothing explicitly excluded by the request, no invented numbers, and a length limit.
+
+[[task]]
+id = "summary.meeting-decisions"
+category = "summary"
+title = "Meeting notes to decisions, owners and deadlines"
+quick = true
+tags = ["work", "meeting"]
+prompt = '''
+Ruth missed our meeting. Summarise the DECISIONS from these notes for her: for each one, what was decided, who owns it and the deadline (if any). Leave out ideas that were parked and the small talk. Under 130 words.
+
+---
+Notes – Hollis & Pryce Bakery, weekly marketing sync, Monday 9 March
+Present: Nadia (marketing), Leo (sales), Grace (operations), Tomasz (website). Apologies: Ruth.
+
+We started ten minutes late because the delivery van was blocking the car park again (Grace will mention it to the landlord; not an action for this meeting).
+
+1. Spring menu launch. Grace said the new deck oven now arrives on 24 March instead of 17 March, so launching on Thursday 26 March is too tight. After some back and forth we agreed to launch the spring menu on Thursday 2 April. Grace will confirm the extra flour and almond orders with Moulin Vert by Friday 20 March.
+
+2. Easter pre-orders. Tomasz will add online pre-orders for the Easter boxes to the website, live by Monday 23 March. The team approved a budget of €1,200 for the booking plugin and a product photo shoot. Leo asked whether we could also take pre-orders by phone; agreed, and Leo will brief the shop staff by the same date.
+
+3. Newsletter. Nadia will write and send the April newsletter announcing the spring menu; it goes out on Wednesday 1 April, the day before the launch.
+
+4. Croissant price. Butter costs are up again. Leo suggested moving from €1.40 to €1.55. Grace and Nadia were against it before the launch. Decision: the price stays at €1.40 for now, and we review it at the June meeting.
+
+5. TikTok. Leo pitched starting a TikTok account with behind-the-scenes videos. Opinions were split and nobody has time before Easter, so the idea is parked: no owner, no date.
+
+Next meeting: Monday 16 March, same time.
+---
+'''
+reference = '''Decisions from Monday's marketing sync:
+
+- Spring menu launch moved to Thursday 2 April (oven arrives late). Grace confirms the flour and almond orders with Moulin Vert by Friday 20 March.
+- Easter pre-orders: Tomasz puts online pre-orders live on the website by Monday 23 March; budget of €1,200 approved for the plugin and photo shoot. Leo briefs shop staff on phone pre-orders by the same date.
+- Newsletter: Nadia writes and sends the April newsletter on Wednesday 1 April.
+- Croissant price stays at €1.40; to be reviewed at the June meeting.
+
+Next meeting: Monday 16 March.'''
+wrong = [
+  '''Decisions from Monday's marketing sync:
+
+- Spring menu launch on Thursday 2 April. Grace confirms the flour orders with Moulin Vert by Friday 20 March.
+- Tomasz puts online Easter pre-orders live by Monday 23 March; €1,200 budget approved. Leo briefs shop staff on phone pre-orders.
+- Nadia sends the April newsletter on Wednesday 1 April.
+- Croissant price stays at €1.40 until the June review.
+- Leo will start a TikTok account with behind-the-scenes videos.''',
+  '''Decisions from Monday's marketing sync:
+
+- Spring menu launch on Thursday 26 March. Grace confirms the flour orders with Moulin Vert by Friday 20 March.
+- Tomasz puts online Easter pre-orders live by Monday 23 March; €1,500 budget approved. Leo briefs shop staff on phone pre-orders.
+- Nadia sends the April newsletter on Wednesday 1 April.
+- Croissant price stays at €1.40 until the June review.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 130
+facts = [
+  ['\b2 April\b|\bApril 2(nd)?\b|\b2nd April\b|\b0?2/0?4\b'],
+  ['Grace.{0,200}(20 March|March 20)|(20 March|March 20).{0,200}Grace'],
+  ['Moulin Vert|flour|almond'],
+  ['Tomasz.{0,200}(23 March|March 23)|(23 March|March 23).{0,200}Tomasz'],
+  ['1[,. ]?200'],
+  ['Leo.{0,120}(phone|shop staff)|(phone|shop staff).{0,120}Leo'],
+  ['Nadia.{0,120}newsletter|newsletter.{0,120}Nadia'],
+  ['\b1 April\b|\bApril 1(st)?\b|\b1st April\b'],
+  ['1[.,]40'],
+  ['June'],
+]
+forbidden = ['tik ?tok', 'car park|landlord|delivery van']
+
+[[task]]
+id = "summary.incident-postmortem"
+category = "summary"
+title = "Incident postmortem to cause / impact / fix"
+tags = ["work", "engineering"]
+prompt = '''
+Summarise this postmortem for the management team as exactly 3 bullet points: Cause, Impact, Fix. No timeline and no names of individual engineers. Under 100 words.
+
+---
+Postmortem – Checkout API outage, 14 May
+Author: Marek Duda (SRE). Reviewed by: Priya Raman.
+
+Summary
+Between 10:12 and 10:59 UTC, the checkout API in the EU region returned timeouts for most requests. Customers in the EU could browse the shop, but most of them could not pay. The US and APAC regions were not affected.
+
+Impact
+About 3,100 checkout attempts failed during the 47 minutes of the incident. Based on the usual conversion rate, finance estimates roughly €96,000 of delayed or lost orders. No payment was charged twice and no customer data was lost or exposed.
+
+Timeline (UTC)
+10:05 A configuration change to the checkout service is deployed (routine release 4.18).
+10:12 Error-rate alerts fire; the on-call engineer, Marek, is paged.
+10:20 The team suspects the database failover that happened the night before and starts checking replicas. The database turns out to be healthy.
+10:31 A DDoS attack is briefly considered because of an odd traffic graph, but traffic volume is normal.
+10:44 Priya notices that the database connection pool size in the new release is 20 instead of 200.
+10:52 Release 4.18 is rolled back.
+10:59 Error rates are back to normal.
+
+Root cause
+A typo in the Helm values file for release 4.18 set the maximum database connection pool to 20 instead of 200. Under normal lunchtime traffic, requests queued while waiting for a connection and timed out after 30 seconds. The change passed code review because the diff was large and the value looked plausible.
+
+What we fixed
+- Rolled back to release 4.17 (immediate).
+- Added a CI check that rejects pool sizes below 100 for production services (done 16 May).
+- Added an alert on connection-pool saturation, so we see the queue before customers do (owner: Priya, by 30 May).
+
+Lessons
+Our first two hypotheses cost us almost 25 minutes. The runbook will now start with "what changed in the last hour?".
+---
+'''
+reference = '''- **Cause:** a typo in a configuration file (release 4.18) cut the database connection pool from 200 to 20, so checkout requests queued and timed out.
+- **Impact:** EU region only; for 47 minutes most customers could not pay. About 3,100 checkouts failed, roughly €96,000 of delayed or lost orders. No double charges, no data lost.
+- **Fix:** release rolled back; a CI check now rejects pool sizes below 100 in production, and a connection-pool saturation alert is being added by 30 May.'''
+wrong = [
+  '''- **Cause:** a typo in a configuration file cut the database connection pool from 200 to 20, so checkout requests timed out.
+- **Impact:** EU region only; for 47 minutes about 3,100 checkouts failed (roughly €96,000).
+- **Fix:** Priya spotted the bad value and Marek rolled the release back; a CI check and a pool-saturation alert were added.''',
+  '''- **Cause:** a database failover the night before overloaded the checkout service.
+- **Impact:** EU region only; for 47 minutes about 3,100 checkouts failed (roughly €96,000).
+- **Fix:** release rolled back; a CI check and a pool-saturation alert were added.''',
+  '''- **Cause:** a typo cut the database connection pool from 200 to 20, so checkout requests timed out.
+- **Impact:** EU region only; for 52 minutes about 4,000 checkouts failed (roughly €120,000).
+- **Fix:** release rolled back; a CI check and a pool-saturation alert were added.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 100
+facts = [
+  ['pool'],
+  ['\b20\b.{0,60}\b200\b|\b200\b.{0,60}\b20\b|typo|misconfigur|config'],
+  ['\bEU\b|Europe'],
+  ['47 ?min'],
+  ['3[,. ]?100'],
+  ['roll(ed|ing)?[ -]?back|revert'],
+  ['\bCI\b|pipeline|automated check|validation'],
+  ['alert|monitor'],
+]
+forbidden = ['Marek|Priya|Duda|Raman', '(cause|caused by|due to)[^.\n]{0,60}(DDoS|attack|failover)']
+rules = [ { kind = "bullets", exact = 3 } ]
+
+[[task]]
+id = "summary.fr-mail-cliente"
+category = "summary"
+title = "Mail client confus : ce que la cliente demande vraiment"
+quick = true
+lang = "fr"
+tags = ["service client", "email"]
+prompt = '''
+Notre service client est débordé. En 80 mots maximum, dis-moi ce que cette cliente nous demande de faire (ses demandes et son délai), sans l'historique. Réponds en français.
+
+---
+Objet : Machine à expresso – commande n° BR-20417
+
+Bonjour,
+
+Je vous écris au sujet de la machine à expresso Brava X2 commandée chez vous le 2 novembre (commande n° BR-20417). Petit historique : je vous achète mon café en grains depuis des années, et avant celle-ci j'ai eu une Corvo Mini pendant presque dix ans, donc je ne suis pas novice.
+
+La X2 est arrivée le 6 novembre. Dès la première semaine, la buse vapeur a fui au niveau du raccord, même bouton complètement fermé. J'ai suivi le mode d'emploi, fait deux détartrages et resserré la buse, mais la flaque revient toujours, et hier l'eau a atteint la prise électrique, ce qui m'a fait peur. Je ne l'utilise plus.
+
+Pour être claire sur ce que je souhaite : je ne veux PAS être remboursée. J'aime beaucoup le café qu'elle fait et je veux garder ce modèle. Merci de m'envoyer une X2 de remplacement, dans la même couleur (vert mat). J'aimerais aussi que votre transporteur reprenne la machine défectueuse au moment où il livre la nouvelle : je n'ai pas de voiture et le carton est trop lourd pour l'apporter à un point relais.
+
+Il y a malheureusement une échéance : je reçois ma famille pour les 70 ans de ma mère le samedi 12 décembre, et je voudrais vraiment avoir une machine qui fonctionne d'ici là. Il faudrait donc que la machine de remplacement arrive au plus tard le vendredi 11 décembre.
+
+Merci également de la livrer à mon bureau plutôt qu'à mon domicile, car personne n'est à la maison en journée : Cabinet Delorme & Fils, 3e étage, 27 rue de la Charité, 69002 Lyon. L'accueil est ouvert de 8 h 30 à 18 h.
+
+Dernière chose : la commande comprenait un paquet de café de 1 kg offert dans le cadre de votre opération de novembre. Je l'ai déjà ouvert, je suppose donc que je peux le garder — dites-moi si cela pose problème.
+
+Merci d'avance pour votre aide.
+
+Bien cordialement,
+Hélène Achterberg
+---
+'''
+reference = '''Commande BR-20417 (Brava X2, buse vapeur qui fuit) : la cliente ne veut pas de remboursement. Elle demande :
+- une X2 de remplacement, même couleur (vert mat) ;
+- que le transporteur reprenne la machine défectueuse en livrant la nouvelle ;
+- une livraison à son bureau (Cabinet Delorme & Fils, 27 rue de la Charité, Lyon) ;
+- une arrivée au plus tard le vendredi 11 décembre ;
+- la confirmation qu'elle peut garder le paquet de café offert, déjà ouvert.'''
+wrong = [
+  '''Commande BR-20417 : la cliente demande le remboursement de sa Brava X2 dont la buse vapeur fuit. Elle souhaite que le transporteur reprenne la machine à son bureau (Cabinet Delorme & Fils, Lyon) au plus tard le 11 décembre, et demande si elle peut garder le café offert.''',
+  '''Commande BR-20417 : la cliente veut une X2 de remplacement en vert mat, reprise de l'ancienne machine par le transporteur, livraison à son bureau (Cabinet Delorme & Fils, Lyon) avant le 15 décembre, et garder le café offert.''',
+  '''Order BR-20417: the customer does not want a refund. She wants a replacement X2 in matte green, the courier to collect the faulty machine, delivery to her office (Cabinet Delorme & Fils, Lyon) by Friday 11 December, and to keep the free coffee beans.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 80
+facts = [
+  ['remplac'],
+  ['vert'],
+  ['repren|reprise|récupér|recuper|enl[eè]v|retir'],
+  ['11 d[ée]c|11/12'],
+  ['bureau|Delorme|Charit'],
+  ['caf[ée]|grains|paquet'],
+]
+forbidden = ['''(?m)^(?![^\n]*(?:\bne\b|\bn'|\bpas\b|\bnon\b|\bsans\b|plutôt|au lieu))[^\n]*rembours''', 'Corvo']
+rules = [ { kind = "language", lang = "fr" } ]
+
+[[task]]
+id = "summary.product-reviews"
+category = "summary"
+title = "Six headphone reviews to pros and cons shared by several reviewers"
+tags = ["shopping", "reviews"]
+prompt = '''
+Summarise these reviews of the Lumen Q3 headphones as two short bullet lists, "Pros" and "Cons". Only include points raised by at least two different reviewers. Ignore remarks about delivery or the seller — they're not about the product. Max 90 words.
+
+---
+★★★★★ "Finally, headphones I forget I'm wearing" — Dana K.
+Comfortable enough for a full working day, and the battery really does last around 30 hours. My only gripe: on calls, people say I sound distant.
+
+★★★★☆ "Great on the train" — M. Oduya
+Noise cancelling is excellent on my commute, and the cushions are soft. The companion app crashed twice while I was changing the EQ.
+
+★★★☆☆ "Good, but that case…" — Petra L.
+Battery life is superb, I charge them once a week. But the carrying case is huge, it doesn't fit in my bag. The ear cups also get a bit warm after an hour.
+
+★★★★☆ "Comfy, weak mic" — Sam R.
+Very comfortable, even with glasses. The microphone is poor outdoors: in the wind my colleagues couldn't understand me. The app also keeps losing the connection to the headphones.
+
+★★★★☆ "Plane-ready" — J. Herrera
+Used them on a 12-hour flight: noise cancelling blocked the engine drone and I still had battery left when I landed. The case is bulky though. Arrived two days late and the box was dented, so one star off for the courier.
+
+★★★☆☆ "Fun sound, frustrating app" — Ola W.
+The bass is punchy and fun, and I like the matte finish. The app is the weak point: it froze on every firmware update I tried, and I had to reinstall it twice before the update finally went through.
+
+★★★★☆ "Solid daily driver" — Ken T.
+I wear them for my whole commute and most of the afternoon in the office, and they stay comfortable the whole time. The battery easily lasts my working week. The touch controls took me a few days to get used to, but now I don't think about them.
+---
+'''
+reference = '''Pros
+- Long battery life (around 30 hours).
+- Comfortable for long sessions, even with glasses.
+- Excellent noise cancelling on trains and planes.
+
+Cons
+- Companion app crashes, freezes or loses the connection.
+- Bulky carrying case.
+- Weak microphone on calls, especially outdoors in the wind.'''
+wrong = [
+  '''Pros
+- Long battery life (around 30 hours).
+- Comfortable for long sessions.
+- Excellent noise cancelling.
+- Punchy, fun bass.
+
+Cons
+- Buggy companion app.
+- Bulky carrying case.
+- Weak microphone on calls.''',
+  '''Pros
+- Long battery life (around 40 hours).
+- Comfortable for long sessions.
+- Excellent noise cancelling.
+
+Cons
+- Buggy companion app.
+- Bulky carrying case.
+- Weak microphone on calls.
+- Late delivery and dented box.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 90
+facts = [
+  ['\bpros\b'],
+  ['\bcons\b'],
+  ['batter'],
+  ['comfort|comfy'],
+  ['noise[- ]cancel|\bANC\b'],
+  ['\bapp\b'],
+  ['\bcase\b'],
+  ['\bmic|calls?\b'],
+]
+forbidden = ['\bbass\b', '\bwarm\b|\bhot\b|sweat', '\btouch\b|matte|finish', 'deliver|shipping|courier|seller|dented']
+
+[[task]]
+id = "summary.local-news-footbridge"
+category = "summary"
+title = "Local news article to a 3-sentence newsletter blurb"
+tags = ["news", "local"]
+prompt = '''
+Write a 3-sentence summary of this article for our neighbourhood newsletter. Max 70 words.
+
+---
+Fenwick approves £2.4m footbridge over the Tarrow
+
+FENWICK — Fenwick Town Council on Tuesday evening approved plans for a new pedestrian and cycle bridge over the River Tarrow, ending almost three years of debate. Only two of the eleven councillors voted against.
+
+The 64-metre steel footbridge will link the Quayside car park to Riverside Park, cutting the walk between the train station and the new secondary school from around 25 minutes to under 10. The project is estimated to cost £2.4 million. Most of the money, £1.8 million, comes from a regional active-travel grant; the remaining £600,000 will come from the council's capital budget, not from a council tax increase, deputy leader Amira Coles stressed.
+
+Construction is due to start on 6 April and should take about 14 months. During the works, part of the Quayside car park (around 40 spaces) will be closed.
+
+The plans have not been without critics. Residents of Ferry Lane collected 380 signatures last year against an earlier design that would have ended in their street; that version was dropped, and the bridge will now land in Riverside Park instead. Councillor Rob Ashdown, who voted against, said the money would be better spent on resurfacing roads.
+
+Contrary to rumours on social media, the old Mill Street road bridge will not be closed or demolished: it remains open to cars and buses.
+
+The council will hold a public drop-in session about the construction schedule on Thursday 19 March at Fenwick Library, from 17:00 to 20:00.
+---
+'''
+reference = '''Fenwick Town Council has approved a £2.4 million pedestrian and cycle bridge over the River Tarrow, linking Quayside car park to Riverside Park and cutting the walk from the station to the new school to under 10 minutes. Most of the cost is covered by a regional grant, and work starts on 6 April. A drop-in session takes place on Thursday 19 March at Fenwick Library.'''
+wrong = [
+  '''Fenwick Town Council has approved a £2.4 million footbridge over the River Tarrow, linking the Quayside car park to Riverside Park. Work starts on 6 April for about 14 months, and the old Mill Street bridge will be demolished once it opens. A drop-in session is planned on Thursday 19 March at Fenwick Library.''',
+  '''Fenwick Town Council has approved a £2.4 million footbridge over the River Tarrow, linking the Quayside car park to Riverside Park. It will be paid for by a regional grant and a council tax rise. Work starts on 6 April for about 14 months.''',
+  '''Fenwick Town Council has approved a £3.2 million footbridge over the River Tarrow, linking the Quayside car park to Riverside Park. Most of the cost is covered by a regional grant. Work starts on 6 April for about 18 months.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 70
+facts = [
+  ['approv|green light|go-ahead|gave the nod'],
+  ['bridge'],
+  ['2[.,]4 ?(m\b|million)|2,400,000'],
+  ['\b6 April\b|\bApril 6(th)?\b|\b6th April\b'],
+  ['Riverside|Quayside|station|school'],
+]
+forbidden = [
+  '''(?m)^(?![^\n]*(?:\bnot\b|n't|\bremain|\bstay|\bopen\b))[^\n]*Mill Street''',
+  '''(?m)^(?![^\n]*(?:\bnot\b|n't|\bno\b|without|rather than))[^\n]*council tax''',
+]
+rules = [ { kind = "sentences", exact = 3 } ]
+
+[[task]]
+id = "summary.fr-ag-copropriete"
+category = "summary"
+title = "Compte rendu d'AG de copropriété : ce qui a été voté"
+lang = "fr"
+tags = ["logement", "réunion"]
+prompt = '''
+Résume ce compte rendu pour les copropriétaires absents : ce qui a été voté (adopté ou rejeté), avec les montants et les dates importantes. Ne mentionne pas les questions diverses. 120 mots maximum, en français.
+
+---
+Compte rendu de l'assemblée générale ordinaire – Résidence Les Platanes, 18 rue Victor-Hugo, Villeurbanne
+Mardi 17 juin, 18 h 30, salle polyvalente. 23 copropriétaires présents ou représentés sur 31, soit 6 840 tantièmes sur 10 000.
+
+Résolution 1 – Approbation des comptes de l'exercice précédent : adoptée à l'unanimité.
+
+Résolution 2 – Ravalement de la façade côté rue : adoptée. Le devis de l'entreprise Façades Rhodaniennes, d'un montant de 86 400 € TTC, est retenu (le devis concurrent à 79 900 € a été écarté car il n'incluait pas l'échafaudage). Les travaux commenceront en septembre. Le financement se fera par trois appels de fonds : 1er octobre, 1er janvier et 1er avril.
+
+Résolution 3 – Installation de bornes de recharge pour véhicules électriques dans le parking : rejetée (9 voix pour, 14 contre). Le sujet pourra être réinscrit à l'ordre du jour l'an prochain avec un devis détaillé.
+
+Résolution 4 – Remplacement de la porte du local vélos : adoptée, budget maximum de 3 200 €. M. Benali, membre du conseil syndical, suivra le chantier.
+
+Résolution 5 – Renouvellement du syndic Gestimmo pour un an : adopté à la majorité, honoraires annuels inchangés à 7 450 € TTC. Le contrat court jusqu'à la prochaine assemblée générale ordinaire.
+
+Résolution 6 – Élection du conseil syndical : Mme Ferrand, M. Benali et M. Okoye sont réélus pour un an. Mme Ferrand reste présidente du conseil. Aucun autre candidat ne s'était présenté.
+
+Questions diverses : plusieurs copropriétaires se plaignent du bruit de la ventilation du restaurant du rez-de-chaussée. Le syndic enverra un courrier au gérant du restaurant ; aucune décision n'a été votée.
+
+Fin de séance à 20 h 50.
+---
+'''
+reference = '''AG du 17 juin – résolutions votées :
+- Comptes de l'exercice précédent : approuvés à l'unanimité.
+- Ravalement de la façade côté rue : adopté, devis de Façades Rhodaniennes à 86 400 € TTC. Travaux à partir de septembre, financés par trois appels de fonds (1er octobre, 1er janvier, 1er avril).
+- Bornes de recharge dans le parking : rejetées, sujet possiblement remis à l'ordre du jour l'an prochain.
+- Porte du local vélos : remplacement adopté, budget maximum de 3 200 €, suivi par M. Benali.
+- Syndic Gestimmo : renouvelé pour un an, honoraires inchangés à 7 450 € TTC.
+- Conseil syndical : Mme Ferrand, M. Benali et M. Okoye réélus.'''
+wrong = [
+  '''AG du 17 juin – résolutions votées :
+- Comptes approuvés à l'unanimité.
+- Ravalement de la façade adopté pour 79 900 €, travaux en septembre, trois appels de fonds.
+- Bornes de recharge rejetées.
+- Porte du local vélos : budget de 3 200 €.
+- Syndic Gestimmo renouvelé pour un an.''',
+  '''AG du 17 juin – résolutions votées :
+- Comptes approuvés à l'unanimité.
+- Ravalement de la façade adopté pour 86 400 € TTC, travaux en septembre, trois appels de fonds.
+- Bornes de recharge adoptées pour le parking.
+- Porte du local vélos : budget de 3 200 €.
+- Syndic Gestimmo renouvelé pour un an.''',
+  '''AG du 17 juin – résolutions votées :
+- Comptes approuvés à l'unanimité.
+- Ravalement de la façade adopté pour 86 400 € TTC, travaux en septembre, trois appels de fonds.
+- Bornes de recharge rejetées.
+- Porte du local vélos : budget de 3 200 €.
+- Syndic Gestimmo renouvelé pour un an.
+- Le syndic écrira au restaurant au sujet du bruit de la ventilation.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 120
+facts = [
+  ['ravalement|fa[çc]ade'],
+  ['86[\s  .,]?400'],
+  ['septembre'],
+  ['appels? de fonds|trois (versements|appels|échéances)|3 (versements|appels|échéances)'],
+  ['bornes?.{0,80}(rejet|refus|non adopt)|(rejet|refus).{0,80}bornes?'],
+  ['3[\s  .,]?200'],
+  ['syndic|Gestimmo'],
+]
+forbidden = ['bornes?[^.\n]{0,40}\badopt', 'restaurant|ventilation|bruit']
+rules = [ { kind = "language", lang = "fr" } ]
+
+[[task]]
+id = "summary.support-chat-wifi"
+category = "summary"
+title = "Broadband support chat to a ticket note: cause, action, next step"
+quick = true
+tags = ["support", "chat"]
+prompt = '''
+Summarise this support chat for the ticket log in under 80 words: the customer's problem, the actual cause, what the agent did, and what happens next. No greetings or chit-chat.
+
+---
+[14:02] Northgate Broadband – you're chatting with Aisha.
+[14:02] Aisha: Hi! How can I help today?
+[14:03] Paul Brennan (account NB-772019): My internet keeps dropping every evening, usually between 7 and 11pm. It's been like this since last Thursday. I work from home some evenings, so it's a real problem.
+[14:04] Aisha: Sorry to hear that, Paul. Have you already restarted the router?
+[14:04] Paul: Yes, several times. I also swapped the cable between the router and the wall socket. No change.
+[14:06] Aisha: Thanks. I'm running a line test now... The line itself is healthy: no fault on our side and your sync speed is normal at 74 Mbps. But your router is a Hub 3 still on firmware 2.1, which has a known bug: the Wi-Fi drops when lots of nearby networks are busy, which typically happens in the evening.
+[14:07] Paul: So it's not my neighbours stealing my Wi-Fi? My son was convinced.
+[14:07] Aisha: Ha, no. Your network is password-protected and I can only see your 4 devices connected. It's the firmware.
+[14:08] Aisha: I've just pushed firmware 2.4 to your router. It will restart by itself within the next 10 minutes. Please don't unplug it during the update.
+[14:09] Paul: OK. And if it still drops?
+[14:10] Aisha: I've set a reminder to check your connection logs on Friday 13 November. If there are still drops by then, we'll send you a new Hub 4 free of charge, automatically. No need to contact us again.
+[14:11] Paul: Great. Can I get something for the week of trouble?
+[14:12] Aisha: Of course. I've added a £15 credit to your next bill as a goodwill gesture.
+[14:12] Paul: Thank you, that's fair.
+[14:13] Aisha: You're welcome! Anything else I can help with?
+[14:13] Paul: No, that's all. Cheers.
+---
+'''
+reference = '''Paul Brennan (NB-772019): Wi-Fi dropping every evening since last Thursday; restarts and a new cable didn't help. Line test fine. Cause: known bug in firmware 2.1 on his Hub 3. Agent pushed firmware 2.4 (router restarts by itself) and added a £15 goodwill credit to the next bill. Next: logs checked on Friday 13 November; if drops continue, a free Hub 4 is sent automatically.'''
+wrong = [
+  '''Paul Brennan (NB-772019): internet dropping every evening, caused by a fault on the line. Agent pushed firmware 2.4 and added a £15 credit to the next bill. Logs will be checked on Friday 13 November; if drops continue, a free Hub 4 is sent.''',
+  '''Paul Brennan (NB-772019): Wi-Fi dropping every evening. Cause: known bug in firmware 2.1 on his Hub 3. Agent pushed firmware 2.4 and added a £20 credit to the next bill. Logs checked on Friday 13 November; free Hub 4 if drops continue.''',
+  '''Paul Brennan (NB-772019): Wi-Fi dropping every evening. Cause: known bug in firmware 2.1 on his Hub 3. Agent pushed firmware 2.4 and added a £15 credit to the next bill.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 80
+facts = [
+  ['evening|drop|disconnect'],
+  ['firmware'],
+  ['2\.4|update|upgrade'],
+  ['£ ?15|15 ?(pounds|GBP)'],
+  ['13 Nov|Nov(ember)? 13|Friday'],
+  ['Hub 4|replac|new (router|hub)'],
+]
+forbidden = [
+  '''(?m)^(?![^\n]*(?:\bnot\b|n't|\bno\b|rather than|instead of|ruled out))[^\n]*(cause|caused by|due to|because of)[^.\n]{0,40}(line|cable|neighbou?r|stealing)''',
+]
+
+[[task]]
+id = "summary.school-newsletter-actions"
+category = "summary"
+title = "School newsletter to the actions for one parent (one year group only)"
+tags = ["family", "school", "dates"]
+prompt = '''
+I only have a minute. From this school newsletter, list as bullet points the things I have to do or plan for as the parent of a Year 4 child, with the dates. Skip general news and anything that only concerns other year groups. Max 80 words.
+
+---
+Ashby Green Primary – Newsletter, Friday 20 February
+
+A message from Mrs Okafor, Headteacher
+What a fortnight! Thanks to the PTA's winter fair, which raised £3,400, the new climbing frame is finally in place and the children love it. A big thank you to every family who baked, donated or volunteered.
+
+Year 4 – Castle Ridge Museum trip
+Year 4 will visit Castle Ridge Museum on Wednesday 4 March as part of their Romans topic. The coach leaves at 8:45, so children must not be late that day. Please return the signed consent form and pay £8.50 on ParentPay by Friday 27 February. Children will need a packed lunch in a named, disposable bag.
+
+Year 6 – SATs information evening
+Parents of Year 6 children are invited to a meeting about the May assessments on Tuesday 10 March at 6pm in the hall.
+
+Year 3 swimming
+Year 3 swimming lessons restart on Monday 2 March. Please send a towel and swimming costume every Monday.
+
+Parents' evening (all year groups)
+Parents' evening will take place on Tuesday 17 and Wednesday 18 March. Appointments are 10 minutes long. Please book your slot through the school app by Monday 9 March; after that date, remaining slots will be allocated by the office.
+
+Staff training day
+School will be closed to pupils on Friday 13 March for staff training. The breakfast club and after-school club will also be closed.
+
+Lost property
+Our lost property box is overflowing. Unnamed items still unclaimed at the end of term will be donated to the uniform swap. Please label all clothing.
+
+Have a lovely weekend,
+Mrs Okafor
+---
+'''
+reference = '''- Museum trip (Castle Ridge) on Wednesday 4 March: return the signed consent form and pay £8.50 on ParentPay by Friday 27 February; packed lunch in a named disposable bag; coach leaves at 8:45, so be on time.
+- Book a parents' evening slot in the school app by Monday 9 March (meetings on 17 and 18 March).
+- School closed on Friday 13 March (staff training), clubs too: arrange childcare.'''
+wrong = [
+  '''- Museum trip on Wednesday 4 March: return the consent form and pay £8.50 by Friday 27 February; packed lunch needed.
+- Book a parents' evening slot in the school app by Monday 9 March.
+- School closed on Friday 13 March (staff training).
+- SATs information evening on Tuesday 10 March at 6pm.''',
+  '''- Museum trip on Wednesday 4 March: return the consent form and pay £8.50 by Friday 27 February; packed lunch needed.
+- Book a parents' evening slot in the school app by Monday 9 March.
+- Send a towel and swimming costume every Monday from 2 March.''',
+  '''- Museum trip on Wednesday 4 March: return the consent form and pay £5.80 by Friday 27 February; packed lunch needed.
+- Book a parents' evening slot in the school app by Monday 9 March.
+- School closed on Friday 13 March (staff training).''',
+]
+
+[task.check]
+type = "summary"
+max_words = 80
+facts = [
+  ['museum|Castle Ridge|trip'],
+  ['\b4 March\b|\bMarch 4(th)?\b|\b4th March\b'],
+  ['consent|form'],
+  ['8[.,]50'],
+  ['\b27 Feb|\bFeb(ruary)? 27|\b27th Feb'],
+  ['lunch'],
+  ['parents.? evening|appointment|slot'],
+  ['\b9 March\b|\bMarch 9(th)?\b|\b9th March\b'],
+  ['\b13 March\b|\bMarch 13(th)?\b|\b13th March\b'],
+]
+forbidden = ['SATs|Year 6', 'swim|towel|Year 3', 'climbing|PTA|winter fair']
+rules = [ { kind = "bullets", min = 2 } ]
+
+[[task]]
+id = "summary.podcast-running-tips"
+category = "summary"
+title = "Podcast transcript excerpt to key advice, sponsor read left out"
+tags = ["podcast", "health"]
+prompt = '''
+Give me the main advice from this podcast excerpt as 3 to 5 bullet points, max 90 words in total. Skip the sponsor message.
+
+---
+MAYA: Welcome back to Long Way Round. Today I'm with coach Desmond Achebe, who has trained complete beginners for fifteen years. Desmond, someone has just bought their first running shoes. What's the biggest mistake they'll make?
+
+DESMOND: Going too fast. Nearly every beginner I meet runs every single run at a pace where they can't talk. For the first two months, most of your running should be at a pace where you could hold a conversation. If you can't say a full sentence, slow down, or walk. Walking breaks are not cheating.
+
+MAYA: How often should they run?
+
+DESMOND: Three times a week is plenty to start, with a rest day between runs. Your heart and lungs adapt in a few weeks, but tendons and bones take months. That's why so many people get injured around week six: they feel fit, so they suddenly double their distance.
+
+MAYA: So how much should they add?
+
+DESMOND: Keep it gradual. The rough guide I use: don't add more than about 10% to your weekly total from one week to the next, and every fourth week, run a bit less so your body can recover.
+
+MAYA: Quick break. This episode is brought to you by Fernleaf Nutrition. Their new recovery shakes come in three flavours, and listeners get 20% off their first order with the code STRIDE20.
+
+MAYA: And we're back. Desmond, I keep hearing that you need carbon-plate shoes these days. True?
+
+DESMOND: Not for beginners. Those are racing shoes. What matters is a shoe that feels comfortable when you try it, so ideally go to a shop and run a few steps in several pairs. And replace them when they feel flat, not on a fixed schedule.
+
+MAYA: What about stretching before a run?
+
+DESMOND: Long static stretches before running don't do much. Do five minutes of brisk walking and a few leg swings instead, and keep the stretching for afterwards if you enjoy it.
+
+MAYA: Last question: what keeps people going?
+
+DESMOND: Pick a goal with a date, like a local 5K in ten weeks, and find someone to run with. People who run with a friend or a club are far more likely to still be running three months later.
+
+MAYA: Desmond Achebe, thank you so much.
+---
+'''
+reference = '''- Run slowly: most runs at a conversational pace for the first two months; walking breaks are fine.
+- Start with three runs a week, with a rest day in between.
+- Build up gradually: no more than about 10% extra per week, and an easier week every fourth week.
+- No need for carbon-plate shoes: choose a comfortable pair and replace them when they feel flat.
+- Warm up with brisk walking and leg swings, not static stretches; set a dated goal and run with a friend or club.'''
+wrong = [
+  '''- Run slowly: most runs at a conversational pace for the first two months.
+- Start with three runs a week, with a rest day in between.
+- Build up gradually: no more than about 10% extra per week.
+- Warm up with brisk walking and leg swings; set a dated goal and run with a friend.
+- Use a recovery shake after runs (20% off with code STRIDE20).''',
+  '''- Run slowly: most runs at a conversational pace for the first two months.
+- Start with three runs a week, with a rest day in between.
+- Build up gradually: no more than about 20% extra per week.
+- Choose comfortable shoes; warm up with brisk walking and leg swings.
+- Set a dated goal and run with a friend or club.''',
+  '''Run slowly at a conversational pace, start with three runs a week with rest days, add no more than about 10% per week, pick comfortable shoes, warm up with brisk walking and leg swings, and run with a friend or club.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 90
+facts = [
+  ['conversation|talk|slow'],
+  ['three (times|runs|days)|3 (times|runs|days)|3x|rest day'],
+  ['10 ?%|ten per ?cent|gradual'],
+  ['comfort'],
+  ['walk|leg swing|warm'],
+  ['goal|friend|club|5K|partner|someone'],
+]
+forbidden = [
+  'Fernleaf|STRIDE|sponsor|\bshakes?\b|discount|20 ?%',
+  '''(?m)^(?![^\n]*(?:\bno\b|\bnot\b|n't|skip|avoid|unnecessary|instead|rather than))[^\n]*carbon''',
+]
+rules = [ { kind = "bullets", min = 3, max = 5 } ]
+
+[[task]]
+id = "summary.bug-thread-windows-paths"
+category = "summary"
+title = "Open-source bug thread: real cause vs first guess, workaround, fix not yet released"
+tags = ["engineering", "open source"]
+prompt = '''
+Summarise this issue thread for our release meeting in under 90 words: what the bug is, who is affected, the real cause, the workaround, and the status of the fix. Don't name individual commenters.
+
+---
+Issue #1874 – Images broken after upgrading to 3.2.0
+Repository: quillmark/quillmark (static site generator)
+
+opened by @tavi-ng:
+After upgrading from 3.1.4 to 3.2.0, every image on my built site is broken. The generated HTML has src="assets\img\cover.png" with backslashes. Building on Windows 11.
+
+@rbjorn:
+Same here on Windows 10. I bet it's the new image optimisation plugin that shipped in 3.2.0; it rewrites all image tags. Disabling it might help?
+
+@tavi-ng:
+Tried images.optimize = false, still broken.
+
+@lin-codes:
+Can't reproduce on macOS or Ubuntu with the same site, the URLs are fine there.
+
+@marta-k (maintainer):
+Thanks all. Confirmed: this is not the optimisation plugin. In 3.2.0 we refactored the asset URL builder and it now uses os.path.join, which uses backslashes on Windows. URLs must always use forward slashes, so it should be posixpath.join. Only builds made on Windows are affected; sites built on Linux or macOS, including most CI pipelines, are fine.
+
+Workaround until the fix ships: stay on 3.1.4 (pip install "quillmark==3.1.4"), or run the build inside WSL.
+
+@marta-k (maintainer):
+Fix merged in PR #1880, with a regression test that builds a site on a Windows runner. It will be part of 3.2.1. We haven't published 3.2.1 yet: we're waiting for one more fix (#1877, an unrelated RSS date bug) and plan to release both together. I'll close this issue when 3.2.1 is on PyPI.
+
+@rbjorn:
+Thanks for the quick turnaround, and sorry for the wrong guess!
+---
+'''
+reference = '''Since 3.2.0, sites built on Windows get broken images: asset URLs contain backslashes. Linux and macOS builds (including most CI) are unaffected. Real cause: the refactored asset URL builder uses os.path.join instead of posixpath.join; the image optimisation plugin is not involved. Workaround: stay on 3.1.4 or build inside WSL. Fix merged (PR #1880, with a regression test) and will ship in 3.2.1, which is not released yet; the issue stays open until then.'''
+wrong = [
+  '''Since 3.2.0, sites built on Windows get broken images because the new image optimisation plugin rewrites image tags with backslashes. Workaround: disable the plugin or stay on 3.1.4. Fix merged in PR #1880, shipping in 3.2.1.''',
+  '''Since 3.2.0, sites built on Windows get broken images: the asset URL builder uses os.path.join, which produces backslashes. Workaround: stay on 3.1.4 or build in WSL. The fix (PR #1880) has been released in 3.2.1, so just upgrade.''',
+  '''Since 3.2.0, sites built on Windows get broken images: the asset URL builder uses os.path.join, which produces backslashes. Workaround: stay on 3.1.4 or build in WSL. Marta says the fix is merged and will ship in 3.2.1 (not released yet).''',
+]
+
+[task.check]
+type = "summary"
+max_words = 90
+facts = [
+  ['image'],
+  ['Windows'],
+  ['backslash|os\.path|posixpath|path (join|separator)'],
+  ['3\.1\.4|WSL|downgrad'],
+  ['3\.2\.1'],
+  ['merged|not (yet )?(been )?(released|published|shipped)|unreleased|upcoming|will (ship|be (released|included|part))'],
+]
+forbidden = [
+  '@|\bMarta\b|tavi|rbjorn|lin-codes',
+  '''(?m)^(?![^\n]*(?:\bnot\b|n't|\bno\b|rather than|instead of|ruled out|innocent))[^\n]*(cause|caused by|due to|because)[^.\n]{0,40}plugin''',
+  '''(?m)^(?![^\n]*(?:\bnot\b|n't|\bno\b|doesn|didn|useless))[^\n]*(disabl|turn(ing)? off)[^.\n]{0,30}(plugin|optimi[sz])''',
+  '''3\.2\.1[^.\n]{0,40}\b(is|has been|was|now|already) (out|released|available|published|live)|(has been|was|been|now|already) (released|shipped|published) (in|as) 3\.2\.1''',
+]
+
+[[task]]
+id = "summary.fr-communique-sommeil"
+category = "summary"
+title = "Communiqué scientifique chiffré : résultats et limites, sans exagération"
+lang = "fr"
+tags = ["santé", "science", "chiffres"]
+prompt = '''
+Résume ce communiqué pour la rubrique santé de notre site, en 100 mots maximum : ce qui a été testé, sur qui, les principaux résultats chiffrés et au moins une limite de l'étude. Pas d'exagération, reste fidèle aux chiffres. En français.
+
+---
+COMMUNIQUÉ DE PRESSE – Rennes, le 3 février
+
+Des exercices de respiration guidés aident à s'endormir plus vite, selon un essai de l'Institut armoricain de recherche sur le sommeil
+
+Une équipe de l'Institut armoricain de recherche sur le sommeil (IARS) publie les résultats d'un essai randomisé mené auprès de 412 adultes de 25 à 60 ans souffrant d'insomnie légère à modérée.
+
+Pendant 8 semaines, la moitié des participants a utilisé chaque soir, pendant 10 minutes, l'application « Souffle », qui guide des exercices de respiration lente. L'autre moitié, le groupe témoin, écoutait pendant la même durée une playlist de musique relaxante.
+
+Résultats : dans le groupe « Souffle », le temps moyen d'endormissement est passé de 47 à 31 minutes. Dans le groupe témoin, il est passé de 46 à 41 minutes. À la fin de l'essai, 58 % des utilisateurs de « Souffle » déclaraient mieux dormir, contre 33 % dans le groupe témoin. En revanche, la durée totale de sommeil n'a pas augmenté de façon significative (+12 minutes contre +9 minutes).
+
+« Ces résultats sont encourageants, mais ce n'est pas un traitement miracle, et cela ne remplace pas une consultation en cas d'insomnie sévère », souligne la Dre Lucie Quéméner, qui a coordonné l'étude.
+
+Les chercheurs reconnaissent plusieurs limites. Le sommeil a été mesuré par des agendas remplis par les participants eux-mêmes, et non en laboratoire. Les personnes de plus de 60 ans et celles souffrant d'insomnie sévère n'ont pas été incluses. Le suivi s'est arrêté à la fin des 8 semaines. Enfin, l'étude a été financée en partie par Néréa Santé, la start-up qui développe l'application.
+
+Un second essai, avec des capteurs de sommeil portés au poignet et 600 participants, doit débuter en septembre.
+---
+'''
+reference = '''Un essai randomisé de l'IARS a suivi 412 adultes de 25 à 60 ans souffrant d'insomnie légère à modérée. Pendant 8 semaines, la moitié a fait chaque soir 10 minutes d'exercices de respiration guidés avec l'application « Souffle », l'autre moitié écoutait de la musique relaxante. Le temps d'endormissement est passé de 47 à 31 minutes avec « Souffle », contre 46 à 41 minutes dans le groupe témoin ; 58 % déclarent mieux dormir, contre 33 %. La durée totale de sommeil n'a pas vraiment augmenté. Limites : sommeil auto-déclaré, pas de plus de 60 ans, étude en partie financée par la start-up de l'application.'''
+wrong = [
+  '''Un essai de l'IARS sur 412 adultes souffrant d'insomnie montre que l'application de respiration « Souffle » guérit l'insomnie : le temps d'endormissement passe de 47 à 31 minutes, contre 46 à 41 minutes avec de la musique relaxante, et 58 % dorment mieux, contre 33 %. Limite : l'étude a été financée en partie par la start-up de l'application.''',
+  '''Un essai de l'IARS sur 412 adultes souffrant d'insomnie légère à modérée a comparé 8 semaines d'exercices de respiration avec l'application « Souffle » à de la musique relaxante. Le temps d'endormissement a baissé de 47 à 41 minutes, et 58 % déclarent mieux dormir, contre 33 %. Limite : sommeil auto-déclaré.''',
+  '''Un essai de l'IARS sur 412 adultes souffrant d'insomnie légère à modérée a comparé 8 semaines d'exercices de respiration avec l'application « Souffle » à de la musique relaxante. Le temps d'endormissement a baissé de 47 à 31 minutes, contre 46 à 41 dans le groupe témoin, soit 40 % plus vite, et 58 % déclarent mieux dormir, contre 33 %. Limite : sommeil auto-déclaré.''',
+  '''Un essai de l'IARS sur 412 adultes souffrant d'insomnie légère à modérée a comparé 8 semaines d'exercices de respiration avec l'application « Souffle » à de la musique relaxante. Le temps d'endormissement a baissé de 47 à 31 minutes, contre 46 à 41 dans le groupe témoin, et 58 % déclarent mieux dormir, contre 33 %.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 100
+facts = [
+  ['respir'],
+  ['412'],
+  ['ins?omni'],
+  ['47\D{1,40}31'],
+  ['témoin|contrôle|controle|musique|placebo|relaxant'],
+  ['58 ?%'],
+  ['auto-?d[ée]clar|d[ée]clarati|agendas?|subjecti|laboratoire|plus de 60|s[ée]v[èe]re|financ|N[ée]r[ée]a'],
+]
+forbidden = ['gu[ée]ri', 'dorm\w* (beaucoup |nettement |bien )?plus longtemps']
+rules = [ { kind = "language", lang = "fr" } ]
+
+[[task]]
+id = "summary.fr-avenant-box-internet"
+category = "summary"
+title = "Courrier de modification de contrat : ce qui change, coût, droit de résiliation"
+quick = true
+lang = "fr"
+tags = ["contrat", "argent", "dates"]
+prompt = '''
+Résume ce courrier de mon fournisseur internet en 70 mots maximum : ce qui change, à partir de quand, combien ça me coûtera en plus, et ce que je peux faire si je refuse. En français.
+
+---
+Objet : Évolution de votre offre Ondalis Fibre Essentielle
+
+Madame, Monsieur,
+
+Vous êtes abonné(e) à l'offre Ondalis Fibre Essentielle (contrat n° OF-3318452). Nous vous informons que les conditions de votre offre évolueront à compter du 1er mars.
+
+Ce qui change :
+– Le prix mensuel de votre abonnement passe de 29,99 € à 33,49 €, soit 3,50 € de plus par mois.
+– Votre débit montant maximal passe de 500 Mbit/s à 1 Gbit/s, sans aucune intervention de votre part.
+– L'option « Bouquet Ciné », incluse jusqu'ici dans votre offre, devient une option payante à 4,99 € par mois. Elle restera active et sera facturée automatiquement, sauf si vous la désactivez depuis votre espace client avant le 1er mars.
+
+Ce qui ne change pas : votre box, vos appels illimités vers les fixes et les mobiles en France métropolitaine, votre adresse e-mail Ondalis et votre numéro de téléphone fixe.
+
+Si vous refusez ces modifications, vous pouvez résilier votre contrat sans frais ni pénalités pendant quatre mois à compter de leur entrée en vigueur, soit jusqu'au 30 juin inclus. La résiliation se fait par lettre recommandée ou directement depuis votre espace client. Pensez à restituer votre box dans les 30 jours suivant la résiliation, faute de quoi des frais de non-restitution pourront vous être facturés.
+
+Nous vous remercions de votre fidélité et restons à votre disposition au 3940 (service gratuit + prix d'un appel), du lundi au samedi de 8 h à 20 h.
+
+Le service clients Ondalis
+---
+'''
+reference = '''À partir du 1er mars, l'abonnement passe de 29,99 € à 33,49 € par mois (+3,50 €) et le débit montant passe à 1 Gbit/s. L'option Bouquet Ciné devient payante (4,99 €/mois) et sera facturée sauf si je la désactive dans mon espace client avant le 1er mars : jusqu'à 8,49 € de plus par mois. Si je refuse, je peux résilier sans frais jusqu'au 30 juin.'''
+wrong = [
+  '''À partir du 1er mars, l'abonnement passe de 29,99 € à 33,49 € par mois et le débit montant passe à 1 Gbit/s. L'option Bouquet Ciné sera supprimée. Si je refuse, je peux résilier sans frais jusqu'au 30 juin.''',
+  '''À partir du 1er mars, l'abonnement augmente de 3,50 € par mois et l'option Bouquet Ciné devient payante (4,99 €/mois) sauf si je la désactive avant le 1er mars.''',
+  '''À partir du 1er mars, l'abonnement passe à 32,99 € par mois et l'option Bouquet Ciné devient payante (4,99 €/mois) sauf si je la désactive. Si je refuse, je peux résilier sans frais jusqu'au 30 juin.''',
+]
+
+[task.check]
+type = "summary"
+max_words = 70
+allowed_numbers = [8.49]
+facts = [
+  ['1(er)? mars|01/03'],
+  ['33[,.]49|3[,.]50'],
+  ['cin[ée]'],
+  ['4[,.]99'],
+  ['r[ée]sili'],
+  ['sans (frais|p[ée]nalit)|gratuite?ment'],
+  ['30 juin|quatre mois|4 mois'],
+]
+forbidden = ['cin[ée][^.\n]{0,40}(est|sera|seront) (supprim|retir)|supprim[^.\n]{0,40}cin[ée]']
+rules = [ { kind = "language", lang = "fr" } ]

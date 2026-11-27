@@ -1,0 +1,1346 @@
+# Data & SQL: queries on small realistic SQLite databases, checked by running them against a reference query.
+
+[[task]]
+id = "data.monthly-revenue"
+category = "data"
+title = "Monthly revenue from paid orders (month boundaries, several years)"
+quick = true
+tags = ["sql", "aggregation", "dates"]
+prompt = '''
+SQLite database of an online shop:
+
+```sql
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER,
+  created_at TEXT NOT NULL,   -- 'YYYY-MM-DD HH:MM:SS'
+  status TEXT NOT NULL,       -- 'paid', 'pending', 'cancelled' or 'refunded'
+  total REAL NOT NULL
+);
+```
+
+The table holds orders from several years. Write one SQLite query that returns, for each calendar month that has at
+least one paid order, the columns `month` (text 'YYYY-MM'), `paid_orders` (number of paid orders) and `revenue`
+(sum of `total` of the paid orders, rounded to 2 decimals). Only orders with status 'paid' count.
+Sort by `month` ascending. Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT substr(created_at, 1, 7) AS month,
+       COUNT(*) AS paid_orders,
+       ROUND(SUM(total), 2) AS revenue
+FROM orders
+WHERE status = 'paid'
+GROUP BY month
+ORDER BY month;
+```
+'''
+wrong = ['''
+```sql
+SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS paid_orders, ROUND(SUM(total), 2) AS revenue
+FROM orders
+GROUP BY month
+ORDER BY month;
+```
+''', '''
+```sql
+SELECT strftime('%m', created_at) AS month, COUNT(*) AS paid_orders, ROUND(SUM(total), 2) AS revenue
+FROM orders
+WHERE status = 'paid'
+GROUP BY month
+ORDER BY month;
+```
+''', '''
+```sql
+SELECT substr(created_at, 1, 7) AS month,
+       SUM(status = 'paid') AS paid_orders,
+       ROUND(SUM(CASE WHEN status = 'paid' THEN total ELSE 0 END), 2) AS revenue
+FROM orders
+GROUP BY month
+ORDER BY month;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER,
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  total REAL NOT NULL
+);
+INSERT INTO orders VALUES
+ (1, 1, '2025-02-14 10:00:00', 'paid', 120.00),
+ (2, 2, '2025-02-28 23:59:59', 'paid', 80.50),
+ (3, 3, '2025-11-03 09:00:00', 'cancelled', 60.00),
+ (4, 1, '2025-12-24 18:30:00', 'paid', 249.99),
+ (5, 4, '2025-12-31 23:59:59', 'paid', 15.00),
+ (6, 2, '2026-01-01 00:00:00', 'paid', 42.00),
+ (7, 5, '2026-01-15 12:00:00', 'refunded', 99.00),
+ (8, 3, '2026-01-31 23:59:59', 'paid', 18.25),
+ (9, 6, '2026-02-01 00:00:01', 'paid', 300.00),
+ (10, 1, '2026-02-10 14:20:00', 'pending', 75.00),
+ (11, 4, '2026-02-28 08:00:00', 'paid', 64.10),
+ (12, 7, '2026-03-01 00:00:00', 'paid', 10.00),
+ (13, 2, '2026-03-02 11:11:11', 'cancelled', 500.00),
+ (14, 5, '2026-03-15 16:45:00', 'paid', 33.33),
+ (15, 6, '2026-03-31 23:59:59', 'paid', 66.67);
+'''
+reference = '''
+SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS paid_orders, ROUND(SUM(total), 2) AS revenue
+FROM orders WHERE status = 'paid' GROUP BY month ORDER BY month
+'''
+
+[[task]]
+id = "data.customers-without-paid-orders"
+category = "data"
+title = "Customers who never paid (guest orders with NULL customer)"
+quick = true
+tags = ["sql", "joins", "null"]
+prompt = '''
+SQLite database of a web shop:
+
+```sql
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER REFERENCES customers(id),  -- NULL for guest checkouts
+  status TEXT NOT NULL,                           -- 'paid', 'pending', 'cancelled' or 'refunded'
+  total REAL NOT NULL
+);
+```
+
+For a re-activation email campaign, list the customers who have never had a paid order: customers with no order at
+all, and customers whose orders are all pending, cancelled or refunded. Guest checkouts (orders with a NULL
+`customer_id`) exist in the table. Return the columns `id` and `name`, sorted by `id` ascending.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT c.id, c.name
+FROM customers c
+WHERE NOT EXISTS (
+  SELECT 1 FROM orders o
+  WHERE o.customer_id = c.id AND o.status = 'paid'
+)
+ORDER BY c.id;
+```
+'''
+wrong = ['''
+```sql
+SELECT id, name
+FROM customers
+WHERE id NOT IN (SELECT customer_id FROM orders WHERE status = 'paid')
+ORDER BY id;
+```
+''', '''
+```sql
+SELECT c.id, c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL
+ORDER BY c.id;
+```
+''', '''
+```sql
+SELECT DISTINCT c.id, c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL OR o.status <> 'paid'
+ORDER BY c.id;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES customers(id), status TEXT NOT NULL,
+                     total REAL NOT NULL);
+INSERT INTO customers VALUES
+ (1, 'Léa Martin', 'lea@example.fr'),
+ (2, 'Tom Becker', 'tom@example.de'),
+ (3, 'Inès Dupont', 'ines@example.fr'),
+ (4, 'Sam Okoro', 'sam@example.com'),
+ (5, 'Julie Moreau', 'julie@example.fr'),
+ (6, 'Marco Rossi', 'marco@example.it'),
+ (7, 'Anna Kowalska', 'anna@example.pl'),
+ (8, 'Hugo Bernard', 'hugo@example.fr'),
+ (9, 'Chloé Petit', 'chloe@example.fr'),
+ (10, 'Ben Carter', 'ben@example.co.uk');
+INSERT INTO orders VALUES
+ (1, 1, 'paid', 35.00),
+ (2, 2, 'paid', 12.90),
+ (3, NULL, 'paid', 49.00),
+ (4, 3, 'cancelled', 20.00),
+ (5, 4, 'paid', 88.00),
+ (6, 5, 'pending', 15.50),
+ (7, 7, 'paid', 64.00),
+ (8, 8, 'refunded', 30.00),
+ (9, 8, 'paid', 30.00),
+ (10, 3, 'refunded', 10.00),
+ (11, NULL, 'cancelled', 5.00),
+ (12, 1, 'cancelled', 9.99);
+'''
+reference = '''
+SELECT c.id, c.name FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'paid')
+ORDER BY c.id
+'''
+
+[[task]]
+id = "data.top-product-per-category"
+category = "data"
+title = "Best-selling product per category, ties included"
+tags = ["sql", "window-functions", "ties"]
+prompt = '''
+SQLite database of a coffee shop's online store:
+
+```sql
+CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL,
+                     status TEXT NOT NULL);   -- 'paid', 'cancelled' or 'refunded'
+CREATE TABLE order_items (order_id INTEGER REFERENCES orders(id), product_id INTEGER REFERENCES products(id),
+                          quantity INTEGER NOT NULL, unit_price REAL NOT NULL);
+```
+
+A product's revenue is the sum of `quantity * unit_price` over its order lines that belong to PAID orders only.
+For each category, return the product with the highest revenue. If several products of a category tie for the highest
+revenue, return all of them (one row each). Categories without any paid sale are not returned.
+Columns: `category`, `product` (the product name), `revenue` (rounded to 2 decimals). Row order does not matter.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+WITH rev AS (
+  SELECT p.category, p.name AS product, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id AND o.status = 'paid'
+  JOIN products p ON p.id = oi.product_id
+  GROUP BY p.id
+),
+ranked AS (
+  SELECT *, RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rk FROM rev
+)
+SELECT category, product, ROUND(revenue, 2) AS revenue
+FROM ranked
+WHERE rk = 1;
+```
+'''
+wrong = ['''
+```sql
+WITH rev AS (
+  SELECT p.category, p.name AS product, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id AND o.status = 'paid'
+  JOIN products p ON p.id = oi.product_id
+  GROUP BY p.id
+),
+ranked AS (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS rn FROM rev
+)
+SELECT category, product, ROUND(revenue, 2) AS revenue FROM ranked WHERE rn = 1;
+```
+''', '''
+```sql
+WITH rev AS (
+  SELECT p.category, p.name AS product, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi
+  JOIN products p ON p.id = oi.product_id
+  GROUP BY p.id
+)
+SELECT category, product, ROUND(revenue, 2) AS revenue
+FROM rev r
+WHERE revenue = (SELECT MAX(revenue) FROM rev r2 WHERE r2.category = r.category);
+```
+''', '''
+```sql
+SELECT category, product, ROUND(MAX(revenue), 2) AS revenue
+FROM (
+  SELECT p.category, p.name AS product, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi
+  JOIN orders o ON o.id = oi.order_id
+  JOIN products p ON p.id = oi.product_id
+  WHERE o.status = 'paid'
+  GROUP BY p.id
+)
+GROUP BY category;
+```
+''']
+
+[task.check]
+type = "sql"
+setup = '''
+CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL);
+CREATE TABLE orders (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, status TEXT NOT NULL);
+CREATE TABLE order_items (order_id INTEGER REFERENCES orders(id), product_id INTEGER REFERENCES products(id),
+                          quantity INTEGER NOT NULL, unit_price REAL NOT NULL);
+INSERT INTO products VALUES
+ (1, 'Espresso Beans 1kg', 'Coffee'),
+ (2, 'Decaf Beans 1kg', 'Coffee'),
+ (3, 'Colombia Filter 500g', 'Coffee'),
+ (4, 'Sencha 100g', 'Tea'),
+ (5, 'Earl Grey 100g', 'Tea'),
+ (6, 'Burr Grinder', 'Accessories'),
+ (7, 'Ceramic Mug', 'Accessories'),
+ (8, 'Gift Card 50', 'Gift cards'),
+ (9, 'Gooseneck Kettle', 'Accessories');
+INSERT INTO orders VALUES
+ (1, '2026-03-01 09:12:00', 'paid'),
+ (2, '2026-03-02 14:40:00', 'paid'),
+ (3, '2026-03-03 08:05:00', 'refunded'),
+ (4, '2026-03-04 19:30:00', 'paid'),
+ (5, '2026-03-05 11:00:00', 'cancelled'),
+ (6, '2026-03-06 16:20:00', 'paid');
+INSERT INTO order_items VALUES
+ (1, 1, 2, 12.50),
+ (1, 4, 2, 8.00),
+ (2, 2, 3, 11.00),
+ (2, 5, 1, 7.50),
+ (2, 7, 1, 9.00),
+ (3, 2, 10, 11.00),
+ (3, 8, 1, 50.00),
+ (4, 1, 1, 12.50),
+ (4, 6, 1, 45.00),
+ (5, 5, 5, 7.50),
+ (5, 9, 1, 60.00),
+ (6, 3, 3, 12.50),
+ (6, 7, 3, 9.00);
+'''
+reference = '''
+WITH rev AS (
+  SELECT p.category, p.name AS product, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'paid'
+  JOIN products p ON p.id = oi.product_id GROUP BY p.id
+), ranked AS (SELECT *, RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rk FROM rev)
+SELECT category, product, ROUND(revenue, 2) FROM ranked WHERE rk = 1
+'''
+
+[[task]]
+id = "data.running-balance"
+category = "data"
+title = "Running balance per account with a window function"
+tags = ["sql", "window-functions", "finance"]
+prompt = '''
+SQLite database of a budgeting app:
+
+```sql
+CREATE TABLE transactions (
+  id INTEGER PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  booked_at TEXT NOT NULL,   -- 'YYYY-MM-DD'
+  amount REAL NOT NULL       -- positive = money in, negative = money out (payments, refunds sent...)
+);
+```
+
+Transactions are not inserted in chronological order, and an account can have several transactions on the same day.
+Chronological order within an account is `booked_at`, then `id` for transactions of the same day.
+Write one query returning, for every transaction, the balance of its account right after that transaction (the sum of
+all amounts of the same account up to and including this one, in chronological order).
+Columns: `account_id`, `id`, `booked_at`, `amount`, `balance` (rounded to 2 decimals).
+Sort by `account_id`, then `booked_at`, then `id`. Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT account_id, id, booked_at, amount,
+       ROUND(SUM(amount) OVER (PARTITION BY account_id ORDER BY booked_at, id
+                               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS balance
+FROM transactions
+ORDER BY account_id, booked_at, id;
+```
+'''
+wrong = ['''
+```sql
+SELECT account_id, id, booked_at, amount,
+       ROUND(SUM(amount) OVER (PARTITION BY account_id ORDER BY booked_at), 2) AS balance
+FROM transactions
+ORDER BY account_id, booked_at, id;
+```
+''', '''
+```sql
+SELECT account_id, id, booked_at, amount,
+       ROUND(SUM(amount) OVER (ORDER BY booked_at, id), 2) AS balance
+FROM transactions
+ORDER BY account_id, booked_at, id;
+```
+''', '''
+```sql
+SELECT account_id, id, booked_at, amount,
+       ROUND(SUM(amount) OVER (PARTITION BY account_id ORDER BY id), 2) AS balance
+FROM transactions
+ORDER BY account_id, booked_at, id;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE transactions (id INTEGER PRIMARY KEY, account_id TEXT NOT NULL, booked_at TEXT NOT NULL,
+                           amount REAL NOT NULL);
+INSERT INTO transactions VALUES
+ (1, 'ACC-A', '2026-01-03', 1000.00),
+ (2, 'ACC-A', '2026-01-05', -45.90),
+ (3, 'ACC-A', '2026-01-05', -12.10),
+ (4, 'ACC-B', '2026-01-04', 200.00),
+ (5, 'ACC-A', '2026-01-02', 50.00),
+ (6, 'ACC-B', '2026-01-04', -200.00),
+ (7, 'ACC-B', '2026-01-10', 19.99),
+ (8, 'ACC-A', '2026-01-31', -300.00),
+ (9, 'ACC-A', '2026-02-01', 25.50),
+ (10, 'ACC-C', '2026-01-15', -10.00),
+ (11, 'ACC-C', '2026-01-15', 5.00),
+ (12, 'ACC-B', '2026-01-04', -0.01),
+ (13, 'ACC-A', '2026-01-05', 7.25);
+'''
+reference = '''
+SELECT account_id, id, booked_at, amount,
+       ROUND(SUM(amount) OVER (PARTITION BY account_id ORDER BY booked_at, id
+                               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 2) AS balance
+FROM transactions ORDER BY account_id, booked_at, id
+'''
+
+[[task]]
+id = "data.duplicate-accounts"
+category = "data"
+title = "Find duplicate accounts by normalized email"
+tags = ["sql", "strings", "data-quality"]
+prompt = '''
+SQLite database of a SaaS app. Some people signed up several times with variants of the same email address:
+
+```sql
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  email TEXT,          -- may be NULL or blank
+  created_at TEXT NOT NULL
+);
+```
+
+Normalize each email like this: remove surrounding spaces, lowercase it, and remove any "+tag" from the local part
+(everything from the first "+" up to, but not including, the "@": "Alice+Shop@Example.com" -> "alice@example.com").
+Ignore users whose email is NULL or blank (empty or only spaces).
+Return one row per normalized email shared by at least 2 users, with the columns `normalized_email`, `accounts`
+(number of users) and `first_user_id` (the smallest user id of the group). Row order does not matter.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+WITH n AS (
+  SELECT id, lower(trim(email)) AS e
+  FROM users
+  WHERE email IS NOT NULL AND trim(email) <> ''
+),
+m AS (
+  SELECT id,
+         CASE WHEN instr(substr(e, 1, instr(e, '@') - 1), '+') > 0
+              THEN substr(e, 1, instr(e, '+') - 1) || substr(e, instr(e, '@'))
+              ELSE e END AS normalized_email
+  FROM n
+)
+SELECT normalized_email, COUNT(*) AS accounts, MIN(id) AS first_user_id
+FROM m
+GROUP BY normalized_email
+HAVING COUNT(*) >= 2;
+```
+'''
+wrong = ['''
+```sql
+SELECT lower(email) AS normalized_email, COUNT(*) AS accounts, MIN(id) AS first_user_id
+FROM users
+GROUP BY lower(email)
+HAVING COUNT(*) >= 2;
+```
+''', '''
+```sql
+WITH m AS (
+  SELECT id, lower(trim(email)) AS e FROM users
+)
+SELECT CASE WHEN instr(e, '+') > 0 THEN substr(e, 1, instr(e, '+') - 1) || substr(e, instr(e, '@')) ELSE e END
+         AS normalized_email,
+       COUNT(*) AS accounts, MIN(id) AS first_user_id
+FROM m
+GROUP BY normalized_email
+HAVING COUNT(*) >= 2;
+```
+''', '''
+```sql
+WITH m AS (
+  SELECT id, lower(email) AS e FROM users WHERE email IS NOT NULL AND trim(email) <> ''
+)
+SELECT CASE WHEN instr(e, '+') > 0 THEN substr(e, 1, instr(e, '+') - 1) || substr(e, instr(e, '@')) ELSE e END
+         AS normalized_email,
+       COUNT(*) AS accounts, MIN(id) AS first_user_id
+FROM m
+GROUP BY normalized_email
+HAVING COUNT(*) >= 2;
+```
+''']
+
+[task.check]
+type = "sql"
+setup = '''
+CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT, created_at TEXT NOT NULL);
+INSERT INTO users VALUES
+ (1, 'alice@example.com', '2025-09-01'),
+ (2, ' Alice@Example.com ', '2025-10-12'),
+ (3, 'alice+shop@example.com', '2026-01-05'),
+ (4, 'bob@mail.fr', '2025-09-03'),
+ (5, 'BOB+promo@MAIL.FR', '2025-11-20'),
+ (6, 'carol@corp.io', '2025-09-07'),
+ (7, NULL, '2025-09-08'),
+ (8, NULL, '2025-09-09'),
+ (9, '', '2025-09-10'),
+ (10, 'dave+a+b@x.org', '2025-12-01'),
+ (11, 'dave@x.org', '2025-08-15'),
+ (12, 'eve@domain.com', '2025-09-12'),
+ (13, 'eve@domain.co', '2025-09-13'),
+ (14, 'frank.plus@site.com', '2025-09-14'),
+ (15, 'frank+@site.com', '2025-09-15'),
+ (16, '   ', '2025-09-16');
+'''
+reference = '''
+WITH n AS (SELECT id, lower(trim(email)) AS e FROM users WHERE email IS NOT NULL AND trim(email) <> ''),
+m AS (SELECT id, CASE WHEN instr(substr(e, 1, instr(e, '@') - 1), '+') > 0
+                      THEN substr(e, 1, instr(e, '+') - 1) || substr(e, instr(e, '@')) ELSE e END AS ne FROM n)
+SELECT ne, COUNT(*), MIN(id) FROM m GROUP BY ne HAVING COUNT(*) >= 2
+'''
+
+[[task]]
+id = "data.monthly-retention"
+category = "data"
+title = "Month-over-month customer retention (gaps and year change)"
+tags = ["sql", "cohorts", "dates"]
+prompt = '''
+SQLite database of a subscription box shop:
+
+```sql
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,   -- 'YYYY-MM-DD HH:MM:SS'
+  status TEXT NOT NULL        -- 'paid', 'cancelled' or 'refunded'
+);
+```
+
+A customer is "active" in a calendar month if they have at least one PAID order in that month.
+For each month in which at least one customer is active, return:
+- `month`: text 'YYYY-MM'
+- `active_customers`: number of distinct active customers that month
+- `retained`: how many of those customers were also active in the immediately preceding calendar month
+  (e.g. for 2026-01 the preceding month is 2025-12, for 2026-03 it is 2026-02, even if nobody was active then);
+  0 when there are none.
+Sort by `month` ascending. Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+WITH active AS (
+  SELECT DISTINCT customer_id, substr(created_at, 1, 7) AS month
+  FROM orders
+  WHERE status = 'paid'
+)
+SELECT a.month,
+       COUNT(*) AS active_customers,
+       COUNT(p.customer_id) AS retained
+FROM active a
+LEFT JOIN active p
+  ON p.customer_id = a.customer_id
+ AND p.month = strftime('%Y-%m', a.month || '-01', '-1 month')
+GROUP BY a.month
+ORDER BY a.month;
+```
+'''
+wrong = ['''
+```sql
+WITH active AS (
+  SELECT DISTINCT customer_id, substr(created_at, 1, 7) AS month FROM orders WHERE status = 'paid'
+),
+months AS (
+  SELECT month, LAG(month) OVER (ORDER BY month) AS prev FROM (SELECT DISTINCT month FROM active)
+)
+SELECT m.month,
+       (SELECT COUNT(*) FROM active a WHERE a.month = m.month) AS active_customers,
+       (SELECT COUNT(*) FROM active a JOIN active p ON p.customer_id = a.customer_id AND p.month = m.prev
+        WHERE a.month = m.month) AS retained
+FROM months m
+ORDER BY m.month;
+```
+''', '''
+```sql
+WITH active AS (
+  SELECT DISTINCT customer_id, substr(created_at, 1, 7) AS month FROM orders WHERE status = 'paid'
+)
+SELECT a.month, COUNT(*) AS active_customers, COUNT(p.customer_id) AS retained
+FROM active a
+LEFT JOIN active p
+  ON p.customer_id = a.customer_id
+ AND p.month = substr(a.month, 1, 5) || printf('%02d', CAST(substr(a.month, 6, 2) AS INTEGER) - 1)
+GROUP BY a.month
+ORDER BY a.month;
+```
+''', '''
+```sql
+WITH m AS (
+  SELECT DISTINCT customer_id, substr(created_at, 1, 7) AS month FROM orders
+)
+SELECT a.month, COUNT(*) AS active_customers, COUNT(p.customer_id) AS retained
+FROM m a
+LEFT JOIN m p ON p.customer_id = a.customer_id AND p.month = strftime('%Y-%m', a.month || '-01', '-1 month')
+WHERE a.customer_id IN (SELECT customer_id FROM orders o WHERE o.status = 'paid'
+                        AND substr(o.created_at, 1, 7) = a.month)
+GROUP BY a.month
+ORDER BY a.month;
+```
+''', '''
+```sql
+SELECT substr(o.created_at, 1, 7) AS month,
+       COUNT(*) AS active_customers,
+       COUNT(p.id) AS retained
+FROM orders o
+LEFT JOIN orders p
+  ON p.customer_id = o.customer_id AND p.status = 'paid'
+ AND substr(p.created_at, 1, 7) = strftime('%Y-%m', o.created_at, 'start of month', '-1 month')
+WHERE o.status = 'paid'
+GROUP BY month
+ORDER BY month;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, created_at TEXT NOT NULL,
+                     status TEXT NOT NULL);
+INSERT INTO orders VALUES
+ (1, 1, '2025-11-05 10:00:00', 'paid'),
+ (2, 2, '2025-11-30 23:59:59', 'paid'),
+ (3, 1, '2025-12-01 00:00:00', 'paid'),
+ (4, 1, '2025-12-20 15:30:00', 'paid'),
+ (5, 3, '2025-12-31 22:00:00', 'paid'),
+ (6, 1, '2026-01-31 23:59:59', 'paid'),
+ (7, 2, '2026-01-02 09:00:00', 'paid'),
+ (8, 3, '2026-01-01 00:00:00', 'paid'),
+ (9, 4, '2026-01-10 12:00:00', 'paid'),
+ (10, 4, '2026-02-14 18:00:00', 'cancelled'),
+ (11, 4, '2026-03-03 08:00:00', 'paid'),
+ (12, 5, '2026-03-01 00:00:00', 'paid'),
+ (13, 1, '2026-03-05 13:00:00', 'paid'),
+ (14, 6, '2026-03-20 17:45:00', 'refunded'),
+ (15, 5, '2026-04-01 07:30:00', 'paid'),
+ (16, 6, '2026-04-15 11:11:00', 'paid'),
+ (17, 5, '2026-04-28 19:00:00', 'paid');
+'''
+reference = '''
+WITH active AS (SELECT DISTINCT customer_id, substr(created_at, 1, 7) AS month FROM orders WHERE status = 'paid')
+SELECT a.month, COUNT(*), COUNT(p.customer_id)
+FROM active a LEFT JOIN active p ON p.customer_id = a.customer_id
+ AND p.month = strftime('%Y-%m', a.month || '-01', '-1 month')
+GROUP BY a.month ORDER BY a.month
+'''
+
+[[task]]
+id = "data.gym-class-bookings"
+category = "data"
+title = "Gym classes of a month with active bookings (empty classes, cancellations, last evening)"
+quick = true
+tags = ["sql", "joins", "dates"]
+prompt = '''
+SQLite database of a gym's class booking app:
+
+```sql
+CREATE TABLE classes (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,           -- 'Yoga', 'Spinning', ...
+  starts_at TEXT NOT NULL,      -- 'YYYY-MM-DD HH:MM:SS'
+  capacity INTEGER NOT NULL
+);
+CREATE TABLE bookings (
+  id INTEGER PRIMARY KEY,
+  class_id INTEGER NOT NULL REFERENCES classes(id),
+  member_id INTEGER NOT NULL,
+  status TEXT NOT NULL          -- 'booked', 'attended', 'no_show' or 'cancelled'
+);
+```
+
+For the December 2026 schedule review, list every class that starts in December 2026 (from 2026-12-01 00:00:00 to
+2026-12-31 23:59:59 included), including classes that nobody booked. Columns:
+- `class_id`, `name`, `starts_at`
+- `bookings`: number of bookings of that class whose status is not 'cancelled' (0 if none)
+- `free_spots`: `capacity` minus `bookings`
+Sort by `starts_at`, then `class_id`. Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT c.id AS class_id, c.name, c.starts_at,
+       COUNT(b.id) AS bookings,
+       c.capacity - COUNT(b.id) AS free_spots
+FROM classes c
+LEFT JOIN bookings b ON b.class_id = c.id AND b.status <> 'cancelled'
+WHERE c.starts_at >= '2026-12-01 00:00:00' AND c.starts_at < '2027-01-01 00:00:00'
+GROUP BY c.id
+ORDER BY c.starts_at, c.id;
+```
+'''
+wrong = ['''
+```sql
+SELECT c.id AS class_id, c.name, c.starts_at, COUNT(b.id) AS bookings, c.capacity - COUNT(b.id) AS free_spots
+FROM classes c
+LEFT JOIN bookings b ON b.class_id = c.id
+WHERE b.status <> 'cancelled'
+  AND c.starts_at >= '2026-12-01 00:00:00' AND c.starts_at < '2027-01-01 00:00:00'
+GROUP BY c.id
+ORDER BY c.starts_at, c.id;
+```
+''', '''
+```sql
+SELECT c.id AS class_id, c.name, c.starts_at, COUNT(*) AS bookings, c.capacity - COUNT(*) AS free_spots
+FROM classes c
+LEFT JOIN bookings b ON b.class_id = c.id AND b.status <> 'cancelled'
+WHERE c.starts_at >= '2026-12-01 00:00:00' AND c.starts_at < '2027-01-01 00:00:00'
+GROUP BY c.id
+ORDER BY c.starts_at, c.id;
+```
+''', '''
+```sql
+SELECT c.id AS class_id, c.name, c.starts_at, COUNT(b.id) AS bookings, c.capacity - COUNT(b.id) AS free_spots
+FROM classes c
+LEFT JOIN bookings b ON b.class_id = c.id AND b.status <> 'cancelled'
+WHERE c.starts_at BETWEEN '2026-12-01' AND '2026-12-31'
+GROUP BY c.id
+ORDER BY c.starts_at, c.id;
+```
+''', '''
+```sql
+SELECT c.id AS class_id, c.name, c.starts_at, COUNT(b.id) AS bookings, c.capacity - COUNT(b.id) AS free_spots
+FROM classes c
+LEFT JOIN bookings b ON b.class_id = c.id
+WHERE strftime('%Y-%m', c.starts_at) = '2026-12'
+GROUP BY c.id
+ORDER BY c.starts_at, c.id;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE classes (id INTEGER PRIMARY KEY, name TEXT NOT NULL, starts_at TEXT NOT NULL, capacity INTEGER NOT NULL);
+CREATE TABLE bookings (id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id),
+                       member_id INTEGER NOT NULL, status TEXT NOT NULL);
+INSERT INTO classes VALUES
+ (1, 'Spinning', '2026-11-30 19:00:00', 12),
+ (2, 'Yoga', '2026-12-01 07:00:00', 10),
+ (3, 'Spinning', '2026-12-01 19:00:00', 12),
+ (4, 'Pilates', '2026-12-03 12:30:00', 8),
+ (5, 'Boxing', '2026-12-03 12:30:00', 6),
+ (6, 'Yoga', '2026-12-15 07:00:00', 10),
+ (7, 'HIIT', '2026-12-31 18:00:00', 15),
+ (8, 'Yoga', '2027-01-01 10:00:00', 10);
+INSERT INTO bookings VALUES
+ (1, 1, 101, 'attended'),
+ (2, 2, 101, 'attended'),
+ (3, 2, 102, 'booked'),
+ (4, 2, 103, 'cancelled'),
+ (5, 2, 104, 'no_show'),
+ (6, 3, 105, 'attended'),
+ (7, 3, 106, 'cancelled'),
+ (8, 3, 107, 'attended'),
+ (9, 5, 108, 'cancelled'),
+ (10, 5, 109, 'cancelled'),
+ (11, 6, 102, 'booked'),
+ (12, 7, 101, 'booked'),
+ (13, 7, 103, 'booked'),
+ (14, 7, 105, 'booked'),
+ (15, 7, 110, 'cancelled'),
+ (16, 7, 111, 'booked'),
+ (17, 8, 104, 'booked'),
+ (18, 8, 106, 'booked');
+'''
+reference = '''
+SELECT c.id, c.name, c.starts_at, COUNT(b.id), c.capacity - COUNT(b.id)
+FROM classes c LEFT JOIN bookings b ON b.class_id = c.id AND b.status <> 'cancelled'
+WHERE c.starts_at >= '2026-12-01 00:00:00' AND c.starts_at < '2027-01-01 00:00:00'
+GROUP BY c.id ORDER BY c.starts_at, c.id
+'''
+
+[[task]]
+id = "data.library-overdue-loans"
+category = "data"
+title = "Library members with overdue loans (due today, returned late, ties)"
+quick = true
+tags = ["sql", "null", "dates"]
+prompt = '''
+SQLite database of a municipal library:
+
+```sql
+CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE loans (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  book_id INTEGER NOT NULL,
+  loaned_at TEXT NOT NULL,     -- 'YYYY-MM-DD'
+  due_date TEXT NOT NULL,      -- 'YYYY-MM-DD'
+  returned_at TEXT             -- 'YYYY-MM-DD', NULL while the book is still out
+);
+```
+
+Today is 2026-11-27: write this date as a literal in the query (do not use date('now')).
+A loan is overdue when the book has not been returned yet and its due date is strictly before today (a book due
+today is not overdue yet). Books that were returned late are no longer overdue.
+List the members who currently have at least one overdue loan, with the columns `member_id`, `name`,
+`overdue_loans` (number of their overdue loans) and `oldest_due_date` (the earliest due date among their overdue
+loans). Sort by `overdue_loans` descending, then `member_id` ascending.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT m.id AS member_id, m.name,
+       COUNT(*) AS overdue_loans,
+       MIN(l.due_date) AS oldest_due_date
+FROM loans l
+JOIN members m ON m.id = l.member_id
+WHERE l.returned_at IS NULL AND l.due_date < '2026-11-27'
+GROUP BY m.id
+ORDER BY overdue_loans DESC, m.id;
+```
+'''
+wrong = ['''
+```sql
+SELECT m.id AS member_id, m.name, COUNT(*) AS overdue_loans, MIN(l.due_date) AS oldest_due_date
+FROM loans l JOIN members m ON m.id = l.member_id
+WHERE l.returned_at IS NULL AND l.due_date <= '2026-11-27'
+GROUP BY m.id
+ORDER BY overdue_loans DESC, m.id;
+```
+''', '''
+```sql
+SELECT m.id AS member_id, m.name, COUNT(*) AS overdue_loans, MIN(l.due_date) AS oldest_due_date
+FROM loans l JOIN members m ON m.id = l.member_id
+WHERE l.due_date < '2026-11-27' AND (l.returned_at IS NULL OR l.returned_at > l.due_date)
+GROUP BY m.id
+ORDER BY overdue_loans DESC, m.id;
+```
+''', '''
+```sql
+SELECT m.id AS member_id, m.name, COUNT(*) AS overdue_loans, MIN(l.due_date) AS oldest_due_date
+FROM loans l JOIN members m ON m.id = l.member_id
+WHERE l.returned_at IS NULL AND l.due_date < '2026-11-27'
+GROUP BY m.id
+ORDER BY overdue_loans DESC, oldest_due_date;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE loans (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES members(id), book_id INTEGER NOT NULL,
+                    loaned_at TEXT NOT NULL, due_date TEXT NOT NULL, returned_at TEXT);
+INSERT INTO members VALUES
+ (1, 'Nadia Benali'), (2, 'Owen Price'), (3, 'Lucie Fabre'), (4, 'Karim Haddad'), (5, 'Elsa Lindqvist'),
+ (6, 'Paul Girard'), (7, 'Jade Morel');
+INSERT INTO loans VALUES
+ (1, 1, 101, '2026-10-01', '2026-10-22', NULL),
+ (2, 1, 102, '2026-11-01', '2026-11-22', NULL),
+ (3, 1, 103, '2026-11-10', '2026-12-01', NULL),
+ (4, 2, 104, '2026-10-15', '2026-11-05', '2026-11-20'),
+ (5, 2, 105, '2026-11-06', '2026-11-27', NULL),
+ (6, 3, 106, '2026-09-20', '2026-10-11', NULL),
+ (7, 3, 106, '2026-08-01', '2026-08-22', '2026-08-20'),
+ (8, 4, 107, '2026-10-30', '2026-11-20', NULL),
+ (9, 4, 108, '2026-10-30', '2026-11-20', NULL),
+ (10, 5, 109, '2026-11-05', '2026-11-26', NULL),
+ (11, 6, 110, '2026-10-01', '2026-10-22', '2026-11-25'),
+ (12, 3, 111, '2026-11-04', '2026-11-25', NULL),
+ (13, 7, 112, '2026-11-20', '2026-12-11', NULL),
+ (14, 7, 113, '2026-09-01', '2026-09-22', '2026-09-22');
+'''
+reference = '''
+SELECT m.id, m.name, COUNT(*), MIN(l.due_date)
+FROM loans l JOIN members m ON m.id = l.member_id
+WHERE l.returned_at IS NULL AND l.due_date < '2026-11-27'
+GROUP BY m.id ORDER BY COUNT(*) DESC, m.id
+'''
+
+[[task]]
+id = "data.support-sla-breaches"
+category = "data"
+title = "Support tickets breaching their SLA (open tickets, exact deadlines, empty priority)"
+tags = ["sql", "null", "dates", "joins"]
+prompt = '''
+SQLite database of a customer support tool:
+
+```sql
+CREATE TABLE sla_policies (
+  priority TEXT PRIMARY KEY,           -- 'urgent', 'high', 'normal', 'low'
+  max_response_hours INTEGER NOT NULL
+);
+CREATE TABLE tickets (
+  id INTEGER PRIMARY KEY,
+  priority TEXT NOT NULL REFERENCES sla_policies(priority),
+  created_at TEXT NOT NULL,            -- 'YYYY-MM-DD HH:MM:SS' (UTC)
+  first_response_at TEXT               -- same format; NULL if nobody has answered yet
+);
+```
+
+The report is generated at '2026-11-27 12:00:00': use this literal as "now" (do not use the current time).
+The SLA deadline of a ticket is its `created_at` plus the `max_response_hours` of its priority.
+A ticket breaches its SLA if its first response came after the deadline, or if it has no response yet and "now" is
+after the deadline. A response exactly at the deadline is on time; an unanswered ticket whose deadline is exactly
+"now" has not breached yet.
+For every priority of `sla_policies`, including priorities without any ticket, return `priority`, `tickets` (number
+of tickets of that priority) and `breached` (number of those tickets that breach their SLA; 0 when there are none).
+Sort by `max_response_hours` ascending (do not output that column). Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT s.priority,
+       COUNT(t.id) AS tickets,
+       COUNT(CASE WHEN COALESCE(t.first_response_at, '2026-11-27 12:00:00')
+                       > datetime(t.created_at, '+' || s.max_response_hours || ' hours')
+                  THEN 1 END) AS breached
+FROM sla_policies s
+LEFT JOIN tickets t ON t.priority = s.priority
+GROUP BY s.priority
+ORDER BY s.max_response_hours;
+```
+'''
+wrong = ['''
+```sql
+SELECT s.priority, COUNT(t.id) AS tickets,
+       COUNT(CASE WHEN t.first_response_at > datetime(t.created_at, '+' || s.max_response_hours || ' hours')
+                  THEN 1 END) AS breached
+FROM sla_policies s
+LEFT JOIN tickets t ON t.priority = s.priority
+GROUP BY s.priority
+ORDER BY s.max_response_hours;
+```
+''', '''
+```sql
+SELECT s.priority, COUNT(*) AS tickets,
+       SUM(COALESCE(t.first_response_at, '2026-11-27 12:00:00')
+           > datetime(t.created_at, '+' || s.max_response_hours || ' hours')) AS breached
+FROM tickets t
+JOIN sla_policies s ON s.priority = t.priority
+GROUP BY s.priority
+ORDER BY s.max_response_hours;
+```
+''', '''
+```sql
+SELECT s.priority, COUNT(t.id) AS tickets,
+       COUNT(CASE WHEN COALESCE(t.first_response_at, '2026-11-27 12:00:00')
+                       >= datetime(t.created_at, '+' || s.max_response_hours || ' hours')
+                  THEN 1 END) AS breached
+FROM sla_policies s
+LEFT JOIN tickets t ON t.priority = s.priority
+GROUP BY s.priority
+ORDER BY s.max_response_hours;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE sla_policies (priority TEXT PRIMARY KEY, max_response_hours INTEGER NOT NULL);
+CREATE TABLE tickets (id INTEGER PRIMARY KEY, priority TEXT NOT NULL REFERENCES sla_policies(priority),
+                      created_at TEXT NOT NULL, first_response_at TEXT);
+INSERT INTO sla_policies VALUES ('normal', 24), ('low', 72), ('urgent', 1), ('high', 4);
+INSERT INTO tickets VALUES
+ (1, 'urgent', '2026-11-27 09:00:00', '2026-11-27 09:40:00'),
+ (2, 'urgent', '2026-11-26 22:15:00', '2026-11-26 23:14:00'),
+ (3, 'urgent', '2026-11-27 11:30:00', NULL),
+ (4, 'urgent', '2026-11-27 08:00:00', NULL),
+ (5, 'urgent', '2026-11-26 23:30:00', '2026-11-27 00:45:00'),
+ (6, 'high', '2026-11-25 09:00:00', '2026-11-25 13:00:01'),
+ (7, 'high', '2026-11-25 10:00:00', '2026-11-25 13:59:00'),
+ (8, 'high', '2026-11-27 07:00:00', NULL),
+ (9, 'high', '2026-11-27 09:00:00', NULL),
+ (10, 'normal', '2026-11-20 16:00:00', '2026-11-21 15:59:00'),
+ (11, 'normal', '2026-11-20 16:00:00', '2026-11-22 09:00:00'),
+ (12, 'normal', '2026-11-26 12:00:00', NULL);
+'''
+reference = '''
+SELECT s.priority, COUNT(t.id),
+       COUNT(CASE WHEN COALESCE(t.first_response_at, '2026-11-27 12:00:00')
+                       > datetime(t.created_at, '+' || s.max_response_hours || ' hours') THEN 1 END)
+FROM sla_policies s LEFT JOIN tickets t ON t.priority = s.priority
+GROUP BY s.priority ORDER BY s.max_response_hours
+'''
+
+[[task]]
+id = "data.return-rate-by-category"
+category = "data"
+title = "Return rate per category (several returns per order line, no returns, integer division)"
+tags = ["sql", "aggregation", "joins"]
+prompt = '''
+SQLite database of an outdoor clothing web shop:
+
+```sql
+CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL);
+CREATE TABLE order_items (
+  id INTEGER PRIMARY KEY,
+  order_id INTEGER NOT NULL,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity INTEGER NOT NULL
+);
+CREATE TABLE returns (
+  id INTEGER PRIMARY KEY,
+  order_item_id INTEGER NOT NULL REFERENCES order_items(id),
+  quantity INTEGER NOT NULL,     -- units sent back in this return
+  returned_at TEXT NOT NULL
+);
+```
+
+A customer can send back part of an order line, possibly in several separate returns, so one order line can have
+several rows in `returns`. For each category that has sold at least one unit, return:
+- `category`
+- `units_sold`: sum of `order_items.quantity`
+- `units_returned`: sum of `returns.quantity` (0 if nothing was returned)
+- `return_rate`: units_returned * 100 / units_sold, as a percentage rounded to 1 decimal (e.g. 28.6)
+Sort by `return_rate` descending, then `category` ascending. Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+WITH sold AS (
+  SELECT p.category, SUM(oi.quantity) AS units_sold
+  FROM order_items oi
+  JOIN products p ON p.id = oi.product_id
+  GROUP BY p.category
+),
+ret AS (
+  SELECT p.category, SUM(r.quantity) AS units_returned
+  FROM returns r
+  JOIN order_items oi ON oi.id = r.order_item_id
+  JOIN products p ON p.id = oi.product_id
+  GROUP BY p.category
+)
+SELECT s.category,
+       s.units_sold,
+       COALESCE(r.units_returned, 0) AS units_returned,
+       ROUND(COALESCE(r.units_returned, 0) * 100.0 / s.units_sold, 1) AS return_rate
+FROM sold s
+LEFT JOIN ret r ON r.category = s.category
+ORDER BY return_rate DESC, s.category;
+```
+'''
+wrong = ['''
+```sql
+SELECT p.category,
+       SUM(oi.quantity) AS units_sold,
+       COALESCE(SUM(r.quantity), 0) AS units_returned,
+       ROUND(COALESCE(SUM(r.quantity), 0) * 100.0 / SUM(oi.quantity), 1) AS return_rate
+FROM order_items oi
+JOIN products p ON p.id = oi.product_id
+LEFT JOIN returns r ON r.order_item_id = oi.id
+GROUP BY p.category
+ORDER BY return_rate DESC, p.category;
+```
+''', '''
+```sql
+WITH sold AS (
+  SELECT p.category, SUM(oi.quantity) AS units_sold
+  FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.category
+),
+ret AS (
+  SELECT p.category, SUM(r.quantity) AS units_returned
+  FROM returns r JOIN order_items oi ON oi.id = r.order_item_id JOIN products p ON p.id = oi.product_id
+  GROUP BY p.category
+)
+SELECT s.category, s.units_sold, COALESCE(r.units_returned, 0) AS units_returned,
+       ROUND(COALESCE(r.units_returned, 0) / s.units_sold * 100, 1) AS return_rate
+FROM sold s LEFT JOIN ret r ON r.category = s.category
+ORDER BY return_rate DESC, s.category;
+```
+''', '''
+```sql
+WITH sold AS (
+  SELECT p.category, SUM(oi.quantity) AS units_sold
+  FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.category
+),
+ret AS (
+  SELECT p.category, SUM(r.quantity) AS units_returned
+  FROM returns r JOIN order_items oi ON oi.id = r.order_item_id JOIN products p ON p.id = oi.product_id
+  GROUP BY p.category
+)
+SELECT s.category, s.units_sold, r.units_returned,
+       ROUND(r.units_returned * 100.0 / s.units_sold, 1) AS return_rate
+FROM sold s LEFT JOIN ret r ON r.category = s.category
+ORDER BY return_rate DESC, s.category;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL);
+CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL, product_id INTEGER NOT NULL REFERENCES products(id),
+                          quantity INTEGER NOT NULL);
+CREATE TABLE returns (id INTEGER PRIMARY KEY, order_item_id INTEGER NOT NULL REFERENCES order_items(id),
+                      quantity INTEGER NOT NULL, returned_at TEXT NOT NULL);
+INSERT INTO products VALUES
+ (1, 'Trail running shoes', 'Shoes'),
+ (2, 'City sneakers', 'Shoes'),
+ (3, 'Rain jacket', 'Outerwear'),
+ (4, 'Wool socks (3-pack)', 'Accessories'),
+ (5, 'Beanie', 'Accessories'),
+ (6, 'Down parka', 'Outerwear'),
+ (7, 'Gift wrapping', 'Services'),
+ (8, 'Daypack 20L', 'Bags');
+INSERT INTO order_items VALUES
+ (1, 1, 1, 2),
+ (2, 1, 4, 3),
+ (3, 2, 2, 1),
+ (4, 3, 3, 4),
+ (5, 4, 1, 1),
+ (6, 5, 6, 1),
+ (7, 5, 5, 2),
+ (8, 6, 4, 5),
+ (9, 7, 3, 2),
+ (10, 8, 8, 2);
+INSERT INTO returns VALUES
+ (1, 1, 1, '2026-10-12'),
+ (2, 1, 1, '2026-10-20'),
+ (3, 3, 1, '2026-10-15'),
+ (4, 4, 1, '2026-10-18'),
+ (5, 6, 1, '2026-11-02');
+'''
+reference = '''
+WITH sold AS (SELECT p.category, SUM(oi.quantity) AS units_sold FROM order_items oi
+              JOIN products p ON p.id = oi.product_id GROUP BY p.category),
+ret AS (SELECT p.category, SUM(r.quantity) AS units_returned FROM returns r
+        JOIN order_items oi ON oi.id = r.order_item_id JOIN products p ON p.id = oi.product_id GROUP BY p.category)
+SELECT s.category, s.units_sold, COALESCE(r.units_returned, 0),
+       ROUND(COALESCE(r.units_returned, 0) * 100.0 / s.units_sold, 1) AS rate
+FROM sold s LEFT JOIN ret r ON r.category = s.category ORDER BY rate DESC, s.category
+'''
+
+[[task]]
+id = "data.van-latest-odometer"
+category = "data"
+title = "Latest odometer reading per delivery van (corrections, double submissions, no reading)"
+tags = ["sql", "window-functions", "ties", "null"]
+prompt = '''
+SQLite database of a delivery company's fleet app:
+
+```sql
+CREATE TABLE vans (id INTEGER PRIMARY KEY, plate TEXT NOT NULL, depot TEXT NOT NULL);
+CREATE TABLE odometer_readings (
+  id INTEGER PRIMARY KEY,
+  van_id INTEGER NOT NULL REFERENCES vans(id),
+  read_at TEXT NOT NULL,        -- 'YYYY-MM-DD HH:MM'
+  km INTEGER NOT NULL
+);
+```
+
+Drivers enter readings in an app, not always in chronological order. A mistyped reading is fixed by entering a new
+reading, so the latest reading is the right one even if an earlier reading has a higher `km`. The latest reading of
+a van is the one with the most recent `read_at`; if several readings of the same van have that same `read_at`
+(double submission), the one with the highest `id` is the latest.
+For every van, including vans that have no reading yet, return `plate`, `depot`, `last_read_at` and `km` of its
+latest reading (`last_read_at` and `km` are NULL for a van without readings). Sort by `plate`.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+WITH ranked AS (
+  SELECT r.*,
+         ROW_NUMBER() OVER (PARTITION BY van_id ORDER BY read_at DESC, id DESC) AS rn
+  FROM odometer_readings r
+)
+SELECT v.plate, v.depot, r.read_at AS last_read_at, r.km
+FROM vans v
+LEFT JOIN ranked r ON r.van_id = v.id AND r.rn = 1
+ORDER BY v.plate;
+```
+'''
+wrong = ['''
+```sql
+SELECT v.plate, v.depot, MAX(r.read_at) AS last_read_at, MAX(r.km) AS km
+FROM vans v
+LEFT JOIN odometer_readings r ON r.van_id = v.id
+GROUP BY v.id
+ORDER BY v.plate;
+```
+''', '''
+```sql
+SELECT v.plate, v.depot, r.read_at AS last_read_at, r.km
+FROM vans v
+JOIN odometer_readings r ON r.van_id = v.id
+WHERE r.read_at = (SELECT MAX(read_at) FROM odometer_readings r2 WHERE r2.van_id = v.id)
+ORDER BY v.plate;
+```
+''', '''
+```sql
+SELECT v.plate, v.depot, r.read_at AS last_read_at, r.km
+FROM vans v
+LEFT JOIN odometer_readings r
+  ON r.id = (SELECT MAX(id) FROM odometer_readings r2 WHERE r2.van_id = v.id)
+ORDER BY v.plate;
+```
+''', '''
+```sql
+SELECT v.plate, v.depot, r.read_at AS last_read_at, r.km
+FROM vans v
+LEFT JOIN odometer_readings r ON r.van_id = v.id
+  AND r.read_at = (SELECT MAX(read_at) FROM odometer_readings r2 WHERE r2.van_id = v.id)
+ORDER BY v.plate;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE vans (id INTEGER PRIMARY KEY, plate TEXT NOT NULL, depot TEXT NOT NULL);
+CREATE TABLE odometer_readings (id INTEGER PRIMARY KEY, van_id INTEGER NOT NULL REFERENCES vans(id),
+                                read_at TEXT NOT NULL, km INTEGER NOT NULL);
+INSERT INTO vans VALUES
+ (1, 'GH-214-KL', 'Lyon'),
+ (2, 'AB-907-QT', 'Lyon'),
+ (3, 'FR-332-ZX', 'Grenoble'),
+ (4, 'CD-118-MN', 'Grenoble'),
+ (5, 'EE-450-RS', 'Lyon');
+INSERT INTO odometer_readings VALUES
+ (1, 1, '2026-11-02 08:10', 41250),
+ (2, 1, '2026-11-16 07:55', 41980),
+ (3, 1, '2026-11-23 08:02', 42710),
+ (4, 2, '2026-11-20 18:30', 128400),
+ (5, 2, '2026-11-20 18:30', 128460),
+ (6, 3, '2026-11-10 12:00', 15870),
+ (7, 3, '2026-11-17 12:05', 159100),
+ (8, 3, '2026-11-17 12:20', 15910),
+ (9, 5, '2026-11-25 09:00', 77020),
+ (10, 2, '2026-11-13 17:00', 127900);
+'''
+reference = '''
+WITH ranked AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY van_id ORDER BY read_at DESC, id DESC) AS rn
+                FROM odometer_readings r)
+SELECT v.plate, v.depot, r.read_at, r.km FROM vans v LEFT JOIN ranked r ON r.van_id = v.id AND r.rn = 1
+ORDER BY v.plate
+'''
+
+[[task]]
+id = "data.weighted-grade-average"
+category = "data"
+title = "Weighted grade average per student (excused absences, integer division, no grades)"
+tags = ["sql", "null", "aggregation"]
+prompt = '''
+SQLite database of a secondary school's grade book:
+
+```sql
+CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, class TEXT NOT NULL);
+CREATE TABLE grades (
+  id INTEGER PRIMARY KEY,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  subject TEXT NOT NULL,
+  grade INTEGER,                -- out of 20; NULL = excused absence
+  coefficient INTEGER NOT NULL
+);
+```
+
+For the class council of class '3B', compute each student's weighted average: the sum of grade × coefficient divided
+by the sum of the coefficients, counting only grades that are not NULL (an excused absence counts neither in the
+numerator nor in the denominator). Round to 2 decimals. Every student of class '3B' must appear, even a student with
+no grade at all, whose average is NULL.
+Columns: `name`, `average`. Sort by `average` descending with NULL averages last, then by `name` ascending.
+Reply with the query in a single ```sql block.
+'''
+reference = '''
+```sql
+SELECT s.name,
+       ROUND(SUM(g.grade * g.coefficient) * 1.0
+             / SUM(CASE WHEN g.grade IS NOT NULL THEN g.coefficient END), 2) AS average
+FROM students s
+LEFT JOIN grades g ON g.student_id = s.id
+WHERE s.class = '3B'
+GROUP BY s.id
+ORDER BY average IS NULL, average DESC, s.name;
+```
+'''
+wrong = ['''
+```sql
+SELECT s.name,
+       ROUND(SUM(g.grade * g.coefficient) / SUM(CASE WHEN g.grade IS NOT NULL THEN g.coefficient END), 2) AS average
+FROM students s
+LEFT JOIN grades g ON g.student_id = s.id
+WHERE s.class = '3B'
+GROUP BY s.id
+ORDER BY average IS NULL, average DESC, s.name;
+```
+''', '''
+```sql
+SELECT s.name, ROUND(SUM(g.grade * g.coefficient) * 1.0 / SUM(g.coefficient), 2) AS average
+FROM students s
+LEFT JOIN grades g ON g.student_id = s.id
+WHERE s.class = '3B'
+GROUP BY s.id
+ORDER BY average IS NULL, average DESC, s.name;
+```
+''', '''
+```sql
+SELECT s.name, ROUND(SUM(g.grade * g.coefficient) * 1.0 / SUM(g.coefficient), 2) AS average
+FROM students s
+LEFT JOIN grades g ON g.student_id = s.id
+WHERE s.class = '3B' AND g.grade IS NOT NULL
+GROUP BY s.id
+ORDER BY average IS NULL, average DESC, s.name;
+```
+''', '''
+```sql
+SELECT s.name, ROUND(AVG(g.grade), 2) AS average
+FROM students s
+LEFT JOIN grades g ON g.student_id = s.id
+WHERE s.class = '3B'
+GROUP BY s.id
+ORDER BY average IS NULL, average DESC, s.name;
+```
+''']
+
+[task.check]
+type = "sql"
+ordered = true
+setup = '''
+CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL, class TEXT NOT NULL);
+CREATE TABLE grades (id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id), subject TEXT NOT NULL,
+                     grade INTEGER, coefficient INTEGER NOT NULL);
+INSERT INTO students VALUES
+ (1, 'Alice Moreau', '3B'),
+ (2, 'Bilal Kaci', '3B'),
+ (3, 'Chloé Dubois', '3A'),
+ (4, 'Diego Alves', '3B'),
+ (5, 'Emma Lefèvre', '3B'),
+ (6, 'Félix Roux', '3B'),
+ (7, 'Gaspard Noël', '3B');
+INSERT INTO grades VALUES
+ (1, 1, 'maths', 15, 4),
+ (2, 1, 'french', 12, 3),
+ (3, 1, 'sport', 18, 1),
+ (4, 2, 'maths', 11, 4),
+ (5, 2, 'french', NULL, 3),
+ (6, 2, 'sport', 16, 1),
+ (7, 3, 'maths', 20, 4),
+ (8, 4, 'maths', 14, 4),
+ (9, 4, 'french', 15, 3),
+ (10, 4, 'sport', 13, 1),
+ (11, 5, 'maths', 17, 4),
+ (12, 5, 'french', 13, 3),
+ (13, 5, 'sport', NULL, 1),
+ (14, 7, 'maths', NULL, 4),
+ (15, 7, 'french', NULL, 3);
+'''
+reference = '''
+SELECT s.name, ROUND(SUM(g.grade * g.coefficient) * 1.0 / SUM(CASE WHEN g.grade IS NOT NULL THEN g.coefficient END), 2) AS a
+FROM students s LEFT JOIN grades g ON g.student_id = s.id WHERE s.class = '3B'
+GROUP BY s.id ORDER BY a IS NULL, a DESC, s.name
+'''

@@ -1,0 +1,1512 @@
+# Long documents: find 1-3 details scattered far apart in a realistic (fictional) document and combine them.
+# Later amendments override earlier clauses; distractor clauses are close but different. Each prompt < ~9k tokens.
+
+[[task]]
+id = "long_context.handbook-part-time-leave"
+category = "long_context"
+title = "Employee handbook: leave for a part-timer hired mid-year, with an amendment"
+quick = true
+tags = ["hr", "amendment"]
+prompt = '''
+Below is our company's employee handbook. Please read it and answer my question at the end.
+
+=====================================================================
+CORVANE LOGISTICS LTD — EMPLOYEE HANDBOOK
+Version 4.2 — consolidated edition
+=====================================================================
+
+SECTION 1 — WELCOME AND SCOPE
+
+1.1 Welcome. Welcome to Corvane Logistics. This handbook explains how we work together: your hours, your pay, your time off, the equipment we give you and what we expect from each other. It is written to be read, not filed away, so please take the time to go through it during your first week. Your line manager and the People team are there to answer any question it does not cover.
+
+1.2 Scope. This handbook applies to all employees of Corvane Logistics Ltd, whether they work at the head office, at one of our three regional depots or remotely. It does not apply to agency workers, contractors or interns, who are covered by their own agreements, although we expect them to follow the conduct and security rules in Sections 11 and 12 while on our premises.
+
+1.3 Relationship with your contract. Your individual employment contract sets out your job title, your start date, your contractual hours and your salary. Where your contract and this handbook differ, your contract prevails. Where the handbook has been amended after your contract was signed, the amended handbook applies unless your contract expressly fixes the point in question.
+
+1.4 Amendments. The company may update this handbook after consulting the Staff Forum. Every amendment is recorded in Appendix A with its effective date. An amendment changes only the clauses it names; all other clauses remain as written. Proposals that are still under consultation are listed in Appendix B for information and have no effect until they are moved to Appendix A.
+
+SECTION 2 — WORKING HOURS
+
+2.1 Standard week. The standard full-time working week at Corvane is 37.5 hours, normally worked as five days of 7.5 hours, Monday to Friday, between 08:00 and 18:00, with an unpaid lunch break of at least 30 minutes.
+
+2.2 Flexible hours. Office-based staff may start between 08:00 and 10:00 and finish accordingly, provided they are available during the core hours of 10:00 to 16:00 and their team has agreed a cover rota. Flexible hours are a privilege and may be suspended for a team during peak periods (for example the November–December peak season) with two weeks' notice.
+
+2.3 Part-time work. An employee is part-time if their contractual hours are below 37.5 hours per week. For every entitlement in this handbook that is calculated "pro rata", the part-time percentage (also called the FTE percentage) is the employee's contractual weekly hours divided by 37.5. For example, an employee contracted for 30 hours per week has an FTE percentage of 80%.
+
+2.4 Warehouse shift pattern. Employees at our depots who work the rotating warehouse shift pattern work four shifts of 9.5 hours followed by four rest days. Their contractual hours are averaged over the eight-day cycle and some entitlements are set separately for them, as stated in the relevant sections.
+
+2.5 Overtime. Overtime must be approved in advance by your line manager. Hours worked beyond 37.5 in a week (or beyond your contractual hours, for part-time staff, once you exceed 37.5) are paid at 1.5 times your hourly rate, or 2 times on Sundays and public holidays. Part-time employees who work extra hours up to 37.5 in a week are paid at their normal hourly rate. Alternatively, with your manager's agreement, overtime can be taken as time off in lieu, hour for hour, within the following three months.
+
+2.6 Recording time. All depot staff clock in and out using the badge readers. Office staff record their hours in the HR portal by the end of each week. Falsifying time records is a serious disciplinary matter.
+
+SECTION 3 — PROBATION
+
+3.1 Length. All new employees serve a probation period of three months from their start date. Your manager may extend probation once, by up to three further months, if more time is needed to assess your performance; you will be told in writing before the original period ends.
+
+3.2 Reviews. You will have a review meeting with your manager at the end of your first month and at the end of probation. The final review confirms your appointment or explains why it is not being confirmed.
+
+3.3 Notice during probation. During probation, either side may end the employment by giving one week's written notice. After probation, the notice periods in Section 14 apply.
+
+3.4 Leave during probation. Annual leave accrues normally from your first day, including during probation. However, no more than two days of annual leave may be taken during the probation period itself, except for pre-booked holidays declared before your start date and approved in writing.
+
+SECTION 4 — PAY
+
+4.1 Pay date. Salaries are paid monthly by bank transfer on the 25th of each month, or on the last working day before the 25th if it falls on a weekend or public holiday. Your payslip is available in the HR portal three working days before the pay date.
+
+4.2 First and last month. In your first and last month, you are paid for the calendar days you were employed, calculated as your monthly salary multiplied by the number of calendar days employed and divided by the number of calendar days in that month.
+
+4.3 Salary reviews. Salaries are reviewed once a year, in April, based on performance, market data and the company's results. A salary review does not guarantee an increase. Employees who joined after 1 October of the previous year are not included in the April review and will be reviewed the following year.
+
+4.4 Shift allowance. Employees on the warehouse shift pattern receive a shift allowance of 8% of base salary, paid monthly. Night shifts between 22:00 and 06:00 attract an additional allowance of 3.50 per hour.
+
+4.5 Payroll errors. If you think your pay is wrong, contact payroll within one month. Underpayments are corrected in the next payroll run, or sooner by special transfer if the amount exceeds 200. Overpayments are recovered by agreement, normally spread over the same number of months as the error lasted.
+
+SECTION 5 — ANNUAL LEAVE
+
+5.1 Entitlement. The leave year runs from 1 January to 31 December.
+(a) Full-time employees are entitled to 25 working days of paid annual leave per leave year, in addition to public holidays.
+(b) Employees on the rotating warehouse shift pattern (Section 2.4) are entitled to 28 working days of paid annual leave per leave year, in addition to public holidays, to reflect the longer shifts.
+
+5.2 Part-time employees. Part-time employees are entitled to annual leave pro rata to their FTE percentage, as defined in Section 2.3. For example, a full-time entitlement of 20 days would give an employee at 50% an entitlement of 10 days.
+
+5.3 Joining during the year. Employees who join during the leave year receive a pro rata share of the annual entitlement for that first leave year, based on the number of full calendar months remaining in the year. The month in which you join counts as a full month if your start date is on or before the 15th of that month; if you start on the 16th or later, that month is not counted. For example, someone joining on 10 October receives 3/12 of the annual entitlement (October, November and December), while someone joining on 20 October receives 2/12.
+
+5.4 Leaving during the year. Employees who leave during the leave year are entitled to a pro rata share of the annual entitlement based on full calendar months worked in that year. Leave taken in excess of this share is deducted from the final salary; leave not taken is paid with the final salary.
+
+5.5 Rounding. Where a pro rata calculation under Sections 5.2, 5.3 or 5.4 does not give a whole or half day, the result is rounded up to the nearest half day. Rounding is applied once, to the final figure, and not at each step of the calculation.
+
+5.6 Carry-over. Up to five days of unused leave may be carried over into the next leave year, but they must be taken by 31 March of that year or they are lost, unless you were unable to take them because of sickness or parental leave.
+
+5.7 Booking leave. Leave is booked in the HR portal and must be approved by your line manager. Please give at least twice as much notice as the length of the leave you are requesting (for example, two weeks' notice for one week of leave). Requests for more than ten consecutive working days need the approval of your department head. During the peak season from 15 November to 31 December, depot staff may take no more than three days of leave, except in exceptional circumstances.
+
+5.8 Long service. After five full years of continuous service, the annual entitlement increases by one day; after ten full years, by two days. Long-service days are added after the pro rata calculation for part-time employees, and are not themselves pro-rated.
+
+5.9 Buying and selling leave. Once a year, in November, employees may apply to buy up to three extra days of leave for the next leave year, paid for by a salary deduction spread over twelve months. Selling leave is not permitted.
+
+SECTION 6 — PUBLIC HOLIDAYS
+
+6.1 Holidays observed. The company observes the public holidays of the country in which you are based. The list for each year is published in the HR portal in December of the previous year.
+
+6.2 Part-time staff. Part-time employees are entitled to public holidays pro rata to their FTE percentage. If a public holiday falls on a day you would normally not work, you do not get a replacement day, but your pro rata public holiday hours are still credited to your time balance.
+
+6.3 Working on a public holiday. Depot staff may be rostered to work on public holidays. They are paid double time and receive a day off in lieu, to be taken within two months.
+
+SECTION 7 — SICKNESS ABSENCE
+
+7.1 Reporting. If you are ill and cannot work, call your line manager (a message is not enough) before your normal start time, or as soon as possible, and keep them informed every day unless you have agreed otherwise.
+
+7.2 Evidence. For absences of up to seven calendar days, you complete a self-certification form in the HR portal when you return. For longer absences, you must provide a medical certificate.
+
+7.3 Company sick pay. After probation, employees receive full pay for up to 20 working days of sickness absence in any rolling twelve-month period, and half pay for a further 20 working days. During probation, company sick pay is limited to five working days at full pay.
+
+7.4 Return to work. After any absence of more than five working days, your manager will hold a short return-to-work meeting with you to check whether any adjustments are needed.
+
+SECTION 8 — FAMILY LEAVE
+
+8.1 Maternity and adoption leave. Employees are entitled to the statutory maternity and adoption leave of their country of employment. After one year of service, Corvane tops up statutory pay to full salary for the first sixteen weeks.
+
+8.2 Paternity and partner leave. Employees whose partner gives birth or adopts are entitled to four weeks of partner leave on full pay, which can be taken in up to two blocks within the first six months.
+
+8.3 Dependants. You may take up to five days of paid leave per year to deal with emergencies involving a dependant, such as a sick child or a breakdown in care arrangements.
+
+8.4 Annual leave during family leave. Annual leave continues to accrue during maternity, adoption and partner leave.
+
+SECTION 9 — REMOTE AND HYBRID WORK
+
+9.1 Eligibility. Office-based roles are eligible for hybrid work after probation, provided the role does not require physical presence. Depot roles are not eligible.
+
+9.2 Remote days. Eligible employees may work remotely up to two days per week, agreed with their manager. Teams may set fixed office days to make sure people meet in person.
+
+9.3 Home set-up. You must have a suitable, quiet place to work and a reliable internet connection. The company provides a laptop, a monitor and a headset; a one-off home-office allowance of 150 is paid after probation to help with a chair or desk.
+
+9.4 Working abroad. Working from another country, even for a few days, requires the prior written approval of the People team because of tax and insurance implications. Requests are limited to ten working days per year.
+
+SECTION 10 — EXPENSES AND TRAVEL
+
+10.1 Principles. You will be reimbursed for reasonable expenses incurred wholly for business purposes, as long as they are approved in advance where required and supported by receipts.
+
+10.2 Mileage. If you use your own car for business journeys, you are reimbursed at 0.40 per kilometre. Commuting between home and your usual workplace is not a business journey.
+
+10.3 Train and air travel. Book standard class train tickets and economy flights through the travel portal. First class train travel is allowed for journeys over three hours.
+
+10.4 Meals. When travelling on business away from your usual workplace for more than eight hours, you may claim up to 25 for a meal; for an overnight stay, up to 45 for dinner.
+
+10.5 Claims. Submit expense claims in the HR portal within 60 days of the expense. Claims are paid with the next salary run after approval.
+
+SECTION 11 — EQUIPMENT, IT AND SECURITY
+
+11.1 Company equipment. Laptops, phones and badges remain company property and must be returned when you leave. You are responsible for taking reasonable care of them; report loss or theft to the IT helpdesk immediately, and to the police in case of theft.
+
+11.2 Passwords and authentication. Use a unique password of at least 14 characters for your company account and never share it. Multi-factor authentication is mandatory for email and all business systems.
+
+11.3 Personal use. Reasonable personal use of company IT is allowed outside working time, provided it does not interfere with your work, breach the law or this handbook, or create a security risk. Do not install unapproved software.
+
+11.4 Data protection. Customer and employee data may only be accessed for a legitimate business purpose. Do not send personal data to private email addresses or store it on personal devices.
+
+11.5 Phishing. If you receive a suspicious email, do not click links or open attachments; use the "Report phishing" button. Reporting a mistake quickly is always better than hiding it: nobody will be disciplined for honestly reporting that they clicked a link.
+
+SECTION 12 — CONDUCT
+
+12.1 Respect. We expect everyone to treat colleagues, customers and suppliers with courtesy and respect. Harassment, bullying and discrimination are not tolerated.
+
+12.2 Health and safety. Follow all safety instructions, wear the protective equipment provided in depots, and report accidents and near misses on the same day.
+
+12.3 Alcohol and drugs. Working under the influence of alcohol or drugs is prohibited. Depot staff may be subject to random testing in line with the depot safety policy.
+
+12.4 Gifts. You may accept gifts or hospitality from suppliers or customers worth up to 50 per occasion. Anything above that must be declared to your manager and recorded in the gifts register.
+
+12.5 Grievances. If you have a concern about your work, raise it informally with your manager first. If that does not resolve it, you may raise a formal grievance in writing with the People team, who will arrange a meeting within ten working days.
+
+SECTION 13 — TRAINING AND DEVELOPMENT
+
+13.1 Training budget. Each employee has a personal training budget of 600 per leave year for courses, books or certifications related to their role, approved by their manager. Part-time employees receive the full budget, not a pro rata share.
+
+13.2 Training time. Up to five working days per year can be spent on approved training during working hours.
+
+13.3 Repayment. If the company pays more than 2,000 for a qualification and you leave within twelve months of completing it, you may be asked to repay part of the cost, as agreed in writing before the course starts.
+
+SECTION 14 — LEAVING THE COMPANY
+
+14.1 Notice. After probation, the notice period is one month for employees with less than two years of service and two months thereafter, unless your contract says otherwise.
+
+14.2 Garden leave. The company may ask you not to come to work during all or part of your notice period while continuing to pay you.
+
+14.3 Final pay. Your final salary includes pay up to your last day, payment for untaken leave (Section 5.4) and any approved expenses, minus any amounts owed to the company.
+
+14.4 Exit interview. You will be invited to an exit interview with the People team. It is optional, but your feedback helps us improve.
+
+=====================================================================
+APPENDIX A — AMENDMENTS IN FORCE
+=====================================================================
+
+Amendment 2025-1 — effective 1 July 2025
+Section 10.2 is amended: the mileage rate is increased from 0.40 to 0.45 per kilometre.
+
+Amendment 2025-2 — effective 1 October 2025
+Section 9.2 is amended: eligible employees may work remotely up to three days per week (previously two).
+
+Amendment 2026-1 — effective 1 January 2026
+Section 5.1(a) is amended: full-time employees are entitled to 27 working days of paid annual leave per leave year (previously 25), in addition to public holidays. Section 5.1(b) (warehouse shift pattern, 28 days) and Sections 5.2 to 5.9 are unchanged.
+
+Amendment 2026-2 — effective 1 April 2026
+Section 13.1 is amended: the personal training budget is increased from 600 to 750 per leave year.
+
+=====================================================================
+APPENDIX B — PROPOSALS UNDER CONSULTATION (NOT IN FORCE)
+=====================================================================
+
+Proposal P-2026-03 — consultation with the Staff Forum opened on 2 March 2026
+Increase the full-time annual leave entitlement in Section 5.1(a) to 30 working days from the 2027 leave year, in exchange for removing the option to buy leave in Section 5.9. No decision has been taken; this proposal has no effect on current entitlements.
+
+=====================================================================
+
+My question: Priya Raman joins Corvane on Tuesday 3 March 2026 as an accounts payable assistant at the head office (office-based, not on the warehouse shift pattern), on a part-time contract of 22.5 hours per week. Applying the handbook with all amendments in force, how many days of paid annual leave (not counting public holidays) is she entitled to for the 2026 leave year?
+'''
+reference = '''FTE percentage = 22.5 / 37.5 = 60% (Section 2.3).
+Full-time entitlement for 2026 = 27 days (Amendment 2026-1 replaces the 25 days of 5.1(a); Proposal P-2026-03 is not in force).
+She starts on 3 March, on or before the 15th, so March counts: March to December = 10 months (Section 5.3).
+27 × 0.60 × 10/12 = 13.5 days, already a half day, so no rounding needed (Section 5.5).
+ANSWER: 13.5'''
+wrong = ['''25 days × 60% × 10/12 = 12.5 days.
+ANSWER: 12.5''', '''27 × 0.6 = 16.2, rounded up to 16.5 days.
+ANSWER: 16.5''', '''28 days × 0.6 × 10/12 = 14 days.
+ANSWER: 14''']
+
+[task.check]
+type = "number"
+answer = 13.5
+tol = 0.01
+
+[[task]]
+id = "long_context.lease-rent-and-deposit"
+category = "long_context"
+title = "Rental lease with addenda: monthly total and deposit refund"
+tags = ["housing", "amendment", "money"]
+prompt = '''
+I'm a tenant and I'm leaving my flat. Here is my full lease, including the two addenda we signed later. Please read it and answer the questions at the end.
+
+----------------------------------------------------------------------
+RESIDENTIAL LEASE AGREEMENT (UNFURNISHED DWELLING)
+----------------------------------------------------------------------
+
+BETWEEN
+Ms Marguerite Olsen, residing at 3 Chemin des Vergers, Valbourg, hereinafter "the Landlord",
+AND
+Mr Tomasz Weber, born 14 June 1991, hereinafter "the Tenant".
+
+The Landlord and the Tenant are together referred to as "the Parties". The Parties agree as follows.
+
+ARTICLE 1 — PURPOSE
+
+1.1 The Landlord lets to the Tenant, who accepts, the dwelling described in Article 2, for use as the Tenant's main residence, under the terms and conditions of this agreement.
+
+1.2 The Tenant may not use the dwelling for any commercial, professional or industrial activity, with the exception of administrative work carried out from home that does not involve receiving customers or goods on the premises.
+
+ARTICLE 2 — DESCRIPTION OF THE PREMISES
+
+2.1 Address: Apartment 4B, fourth floor, 17 Rue des Tilleuls, Valbourg.
+
+2.2 Description: a two-bedroom apartment with a living room, open kitchen, bathroom, separate toilet and a balcony of 6 m², with a total living area of 68 m². The kitchen is fitted with an electric hob, an oven, an extractor hood, a refrigerator and a dishwasher, all belonging to the Landlord.
+
+2.3 Ancillary premises: cellar no. 12 in the basement. No parking space is included in this lease; a parking space may be rented separately under Article 10.
+
+2.4 Common areas: the Tenant may use the common areas of the building (entrance hall, lift, bicycle room, bin store and courtyard) in accordance with the building rules, a copy of which is annexed to this lease.
+
+2.5 Heating and hot water: individual, by an electric heat pump serving the apartment only. The cost of the electricity for heating and hot water is paid directly by the Tenant to the energy supplier of their choice and is not included in the service charges.
+
+ARTICLE 3 — TERM
+
+3.1 The lease is granted for a term of three years starting on 1 September 2025. At the end of the term, and failing notice by either Party under Article 14, it is renewed automatically for successive periods of three years on the same terms, subject to the rent revision provided for in Article 5.
+
+3.2 Keys: the Tenant receives three keys to the apartment, two building access badges, one mailbox key and one cellar key. All keys and badges must be returned on the day the Tenant leaves. A missing badge is charged at its replacement cost of 25 each.
+
+ARTICLE 4 — RENT AND SERVICE CHARGES
+
+4.1 Base rent. The monthly base rent is set at 1,150 € (one thousand one hundred and fifty euros), excluding service charges.
+
+4.2 Payment. The rent and the service charges are payable monthly in advance, no later than the 5th day of each month, by bank transfer to the account indicated by the Landlord. A receipt is sent to the Tenant free of charge on request.
+
+4.3 Service charges. In addition to the base rent, the Tenant pays a monthly advance of 85 € towards the recoverable service charges of the building, namely: cold water, maintenance and electricity of the common areas, maintenance of the lift, cleaning of the common areas, and the waste collection tax.
+
+4.4 Annual reconciliation. Once a year, the Landlord reconciles the advances paid with the actual charges for the previous calendar year and sends the Tenant a statement with the supporting summary. If the advances were insufficient, the Tenant pays the balance with the next rent; if they exceeded the actual charges, the surplus is deducted from the next rent. The amount of the monthly advance may be adjusted at that time to reflect actual costs.
+
+4.5 Late payment. If the rent is not received within ten days of the due date, a late payment fee of 2% of the amount due is charged, without prejudice to the Landlord's other rights under Article 18.
+
+4.6 First payment. The first rent and service charges, for September 2025, are paid on signature of this lease, together with the security deposit provided for in Article 6.
+
+ARTICLE 5 — RENT REVISION
+
+5.1 The base rent is revised each year on the anniversary date of the lease (1 September) according to the change in the reference rent index published for the second quarter of the year, compared with the same index one year earlier.
+
+5.2 The annual increase resulting from this revision may not exceed 3.5% of the base rent in force before the revision.
+
+5.3 The revision applies automatically, without the need for a reminder from the Landlord, but the Landlord must inform the Tenant of the new amount in writing at least one month before it takes effect.
+
+5.4 Service charges are not subject to this revision; they evolve only through the annual reconciliation described in Article 4.4.
+
+ARTICLE 6 — SECURITY DEPOSIT
+
+6.1 Amount. On signature of this lease, the Tenant pays a security deposit equal to two months of the base rent in force at the date of signature, that is 2,300 € (two thousand three hundred euros).
+
+6.2 No revision. The security deposit is fixed at signature and is not revised during the lease or its renewals, even if the rent changes.
+
+6.3 Interest. The deposit does not bear interest for the benefit of the Tenant.
+
+6.4 Return. The deposit is returned to the Tenant within one month of the return of the keys if the check-out inventory conforms to the check-in inventory, and within two months otherwise. The Landlord may deduct from it, on presentation of supporting documents (invoices, quotes or the check-out inventory), any sums still owed by the Tenant: unpaid rent or charges, repairs for which the Tenant is responsible under Article 8, missing keys or badges, and the fees provided for in Article 9.
+
+6.5 The Tenant may not use the deposit to pay the last month's rent.
+
+ARTICLE 7 — USE OF THE PREMISES
+
+7.1 The Tenant must use the premises peacefully and in accordance with their intended residential use, and must respect the building rules.
+
+7.2 The Tenant may not make any alteration to the layout or structure of the premises without the prior written consent of the Landlord. Decoration (painting, wallpaper) is permitted provided it is done carefully; the Landlord may require the Tenant to restore neutral colours when leaving.
+
+7.3 Noise: the Tenant must avoid any noise likely to disturb the neighbours, in particular between 22:00 and 07:00.
+
+7.4 Balcony: barbecues using charcoal are prohibited on the balcony. Electric barbecues are allowed. Plants must be placed so that watering does not run down onto the lower balconies.
+
+ARTICLE 8 — MAINTENANCE AND REPAIRS
+
+8.1 Tenant's obligations. The Tenant is responsible for routine maintenance of the premises and the equipment and for minor repairs, as well as for any damage occurring during the lease that is not due to normal wear and tear, force majeure or a defect in the building. This includes, for example: replacing light bulbs, fuses and seals; descaling taps and the shower head; cleaning the extractor hood filter; unblocking sinks and drains; maintaining the balcony drain; and repairing damage caused by the Tenant, their household or their guests, such as broken glass, burns on worktops or a damaged appliance door.
+
+8.2 Landlord's obligations. The Landlord is responsible for major repairs and for replacing equipment that is worn out through normal use or that breaks down without fault on the part of the Tenant, including the heat pump (apart from its annual servicing), the water heater, the roof and facades, and the main pipework and wiring.
+
+8.3 Heat pump servicing. The Tenant must have the heat pump serviced once a year by a qualified technician and provide the Landlord with the certificate on request. The Landlord has provided the details of the company that installed the system.
+
+8.4 Reporting. The Tenant must inform the Landlord without delay of any damage or defect requiring repairs that are the responsibility of the Landlord. The Tenant may be held liable for any aggravation of damage resulting from a delay in reporting it.
+
+8.5 Normal wear and tear. Normal wear and tear resulting from the ordinary use of the premises over time (for example, slightly faded paint, light marks on floors from furniture) is not charged to the Tenant.
+
+ARTICLE 9 — PETS
+
+9.1 The Tenant may not keep any animal in the premises without the prior written consent of the Landlord, with the exception of small caged animals such as fish or hamsters.
+
+9.2 Where consent is given, the Tenant is responsible for any damage caused by the animal and must ensure it does not disturb the neighbours or soil the common areas.
+
+9.3 Where an animal other than a small caged animal has been kept in the premises, a fixed fee for professional cleaning of the floors and textiles is due at the end of the lease and may be deducted from the deposit. This fixed fee is 120 € for one cat and 180 € for one dog, and is due in addition to the cost of repairing any specific damage caused by the animal.
+
+ARTICLE 10 — PARKING SPACE (OPTIONAL)
+
+10.1 The Landlord owns several parking spaces in the underground car park of the building. At the Tenant's request, and subject to availability, the Landlord may rent one of them to the Tenant by means of a written addendum to this lease.
+
+10.2 The monthly rent for a parking space is 60 €, payable together with the rent of the apartment, unless otherwise stated in the addendum.
+
+10.3 The parking space may only be used for parking a private vehicle. Storage of other items, flammable products or tyres is prohibited.
+
+10.4 Either Party may terminate the rental of the parking space alone with one month's notice, without affecting the lease of the apartment.
+
+ARTICLE 11 — INSURANCE
+
+11.1 The Tenant must insure the premises against tenant's risks (in particular fire, water damage and explosion) with an insurer of their choice, and must provide the Landlord with a certificate on signature of the lease and then each year on request.
+
+11.2 Failure to provide the certificate within one month of a written request may lead to termination of the lease under Article 18.
+
+ARTICLE 12 — SUBLETTING AND ASSIGNMENT
+
+12.1 The Tenant may not sublet all or part of the premises, including for short-term holiday rentals, nor assign the lease, without the prior written consent of the Landlord, including on the amount of the rent charged.
+
+12.2 Hosting family members or friends for short periods is not subletting, provided no payment is received.
+
+ARTICLE 13 — ACCESS AND WORKS
+
+13.1 The Tenant must allow the Landlord, or anyone authorised by the Landlord, access to the premises for the purpose of carrying out necessary repairs or improvements, with at least 48 hours' notice except in an emergency, and not on Sundays or public holidays.
+
+13.2 During the notice period preceding the end of the lease, or if the dwelling is put up for sale, the Tenant must allow visits for up to two hours on working days, at times agreed between the Parties.
+
+13.3 If works carried out by the Landlord last more than 21 days and deprive the Tenant of the use of part of the premises, the rent is reduced in proportion to the duration of the works and the area concerned.
+
+ARTICLE 14 — TERMINATION BY NOTICE
+
+14.1 By the Tenant. The Tenant may terminate the lease at any time by giving notice by registered letter with acknowledgement of receipt, by bailiff's notice or by hand delivery against a signed receipt. The notice period is three months from the date the Landlord receives the notice.
+
+14.2 Reduced notice. The notice period is reduced to one month if the Tenant obtains a first job, loses their job, or is transferred by their employer to a new workplace more than 50 km from the premises. The Tenant must state the reason for the reduced notice and provide supporting evidence with the notice letter.
+
+14.3 By the Landlord. The Landlord may only terminate the lease for the end of a three-year term, with six months' notice, and only to sell the dwelling, to live in it themselves or house a close relative, or for a legitimate and serious reason, in particular the Tenant's failure to meet their obligations.
+
+14.4 Rent during notice. The Tenant owes the rent and charges for the whole notice period, unless the dwelling is re-let to a new tenant with the Tenant's agreement before the end of the period.
+
+ARTICLE 15 — INVENTORIES
+
+15.1 An inventory of the condition of the premises (check-in report) is drawn up jointly by the Parties when the keys are handed over, and a check-out report is drawn up in the same way when the keys are returned. Each report is signed by both Parties and each keeps a copy.
+
+15.2 The Tenant may ask for the check-in report to be completed within ten days of its signature regarding the condition of the premises, and during the first month of the heating season regarding the heating system.
+
+15.3 The comparison of the check-in and check-out reports determines the repairs that may be charged to the Tenant under Article 8.
+
+15.4 Check-out procedure. The check-out report is drawn up on the day the keys are returned, in daylight, in an empty and cleaned apartment. The Parties check every room, the balcony and the cellar, test the equipment listed in Article 2.2, and read the electricity and water meters. Any damage noted is described precisely, if possible with photographs annexed to the report. If the Parties cannot agree on the content of the report, it may be drawn up by a bailiff, whose fees are shared equally between them.
+
+15.5 Charging for repairs. Where a repair is charged to the Tenant, the Landlord deducts the actual cost shown on the repair invoice or, failing that, on a detailed quote from a professional. No administrative fee or flat-rate surcharge may be added to that cost.
+
+ARTICLE 16 — SAFETY EQUIPMENT
+
+16.1 The apartment is equipped with a smoke detector in the hallway, installed by the Landlord. The Tenant is responsible for checking that it works and for replacing its battery.
+
+16.2 The Tenant must not obstruct the ventilation grilles of the kitchen and bathroom.
+
+ARTICLE 17 — WASTE AND RECYCLING
+
+17.1 The Tenant must sort household waste according to the local rules and use the bins provided in the bin store. Bulky items may not be left in the common areas; they must be taken to the municipal waste centre or collected by appointment.
+
+17.2 Glass must be taken to the bottle bank at the corner of Rue des Tilleuls and Avenue du Port; it is not collected from the building. Used batteries and light bulbs may be left in the collection box in the entrance hall.
+
+17.3 The cost of removing items abandoned by the Tenant in the apartment, the cellar or the common areas after the end of the lease may be deducted from the deposit, on presentation of the removal company's invoice.
+
+ARTICLE 17A — PERSONAL DATA
+
+17A.1 The Landlord processes the Tenant's personal data (identity, contact details, bank details, payment history and insurance certificate) only for the management of this lease and for the period required by law. The Tenant may access and correct this data on request. The data is not passed to third parties, except to the Landlord's accountant, insurer or lawyer where necessary, or where required by law.
+
+ARTICLE 18 — TERMINATION CLAUSE AND DISPUTES
+
+18.1 The lease will be terminated automatically, two months after a formal demand to pay that has remained unsuccessful, in the event of non-payment of rent or charges on their due date, non-payment of the security deposit, or failure to insure the premises.
+
+18.2 Any dispute relating to this lease that the Parties cannot settle amicably will be submitted to the competent court of the place where the premises are located. Before going to court, the Parties agree to try mediation.
+
+ARTICLE 19 — ANNEXES
+
+The following documents are annexed to this lease: the check-in report; the building rules; the energy performance certificate; the description of the heating system; and any addenda signed later by the Parties.
+
+Signed in Valbourg, on 28 August 2025, in two original copies.
+
+The Landlord: M. Olsen                    The Tenant: T. Weber
+
+----------------------------------------------------------------------
+ADDENDUM No. 1 — signed on 12 February 2026
+----------------------------------------------------------------------
+
+Between Ms Marguerite Olsen (the Landlord) and Mr Tomasz Weber (the Tenant), regarding the lease of Apartment 4B, 17 Rue des Tilleuls, Valbourg, signed on 28 August 2025.
+
+1. Parking space. Under Article 10 of the lease, the Landlord rents to the Tenant parking space no. P7 in the underground car park, from 1 March 2026. By way of exception to Article 10.2, the monthly rent for this space is set at 55 €, payable together with the rent of the apartment. The other provisions of Article 10 apply.
+
+2. Pet. Under Article 9.1 of the lease, the Landlord gives her written consent for the Tenant to keep one cat in the apartment. Articles 9.2 and 9.3 apply.
+
+3. All other provisions of the lease remain unchanged.
+
+----------------------------------------------------------------------
+ADDENDUM No. 2 — signed on 20 July 2026
+----------------------------------------------------------------------
+
+Between the same Parties, regarding the same lease.
+
+1. Rent for the second year. By mutual agreement, and in place of the revision under Article 5 for the year 2026, the monthly base rent is set at 1,190 € from 1 September 2026. The revision under Article 5 will apply again from 1 September 2027, on the basis of this new amount.
+
+2. Service charges. Following the reconciliation of the 2025 service charges under Article 4.4, the Tenant owes a balance of 64 €, payable once together with the September 2026 rent. To reflect the actual costs, the monthly service charge advance is raised to 95 € from 1 October 2026.
+
+3. All other provisions of the lease, including Article 6 on the security deposit, remain unchanged.
+
+----------------------------------------------------------------------
+
+My situation: I gave notice and I'm leaving at the end of December 2026. All my rent and charges are paid up to date, including the 64 € reconciliation balance, and I'm returning every key and badge. The check-out report found one problem only: I damaged the oven door, and the repair invoice is 240 €. I still have the cat.
+
+Questions:
+1. What total amount do I pay for the month of October 2026 (base rent + service charge advance + parking)?
+2. How much of my security deposit should I get back?
+
+Reply with a JSON object of the form {"october_2026_total": <number in euros>, "deposit_refund": <number in euros>}.
+'''
+reference = '''October 2026: base rent 1,190 € (Addendum 2, from 1 September 2026) + service charge advance 95 € (raised from 1 October 2026) + parking P7 55 € (Addendum 1) = 1,340 €.
+Deposit: 2,300 € (Article 6.2: not revised when the rent changes) − 240 € oven door (Article 8.1) − 120 € fixed cleaning fee for one cat (Article 9.3) = 1,940 €.
+
+```json
+{"october_2026_total": 1340, "deposit_refund": 1940}
+```'''
+wrong = ['''{"october_2026_total": 1295, "deposit_refund": 2060}''', '''{"october_2026_total": 1330, "deposit_refund": 1940}''', '''Rent 1190 + 95 + 55 = 1340. Deposit = 2 months of the new rent = 2380 − 240 − 120 = 2020.
+{"october_2026_total": 1340, "deposit_refund": 2020}''']
+
+[task.check]
+type = "json"
+
+[task.check.expect]
+october_2026_total = 1340
+deposit_refund = 1940
+
+[[task]]
+id = "long_context.battery-manual-backup-time"
+category = "long_context"
+title = "Home battery manual: backup time in the cold after a firmware change"
+tags = ["technical", "amendment", "energy"]
+prompt = '''
+Here is the full user and installation manual of my home battery. Please read it and answer my question at the end.
+
+######################################################################
+VOLTHAVEN HB-10 HOME BATTERY SYSTEM
+User and Installation Manual — document VH-HB10-UM, revision F
+######################################################################
+
+1. ABOUT THIS MANUAL
+
+1.1 This manual covers the VoltHaven HB-10 home battery system, consisting of the HB-10 battery cabinet, the integrated hybrid inverter and the VoltHaven Gateway. It is intended for the owner of the system and for the qualified installer. Sections marked [INSTALLER] must only be carried out by a qualified electrician certified by VoltHaven.
+
+1.2 Keep this manual near the system for the whole of its life and hand it over to any subsequent owner. The latest revision is always available in the VoltHaven app under Settings > Documents.
+
+1.3 The behaviour of the system depends on the version of its firmware. Where a firmware update changes a value or a behaviour described in the body of this manual, the change is listed in Section 14 (Firmware release notes). For any version listed there, the release notes take precedence over the body of the manual.
+
+2. SAFETY INSTRUCTIONS
+
+2.1 The HB-10 contains lithium iron phosphate (LFP) cells and operates at voltages that can cause serious injury or death. Never open the battery cabinet. There are no user-serviceable parts inside.
+
+2.2 Do not install the system in a place exposed to direct sunlight, rain, standing water, flammable gases or dust in large quantities. Do not install it in a bedroom, in an escape route or in a cupboard under the stairs.
+
+2.3 Keep a clear space of at least 30 cm above the cabinet and 20 cm on each side to allow cooling air to circulate. Do not place objects on top of the cabinet.
+
+2.4 In case of fire, do not attempt to extinguish a burning battery yourself. Leave the building, close the doors behind you and call the emergency services, telling them that a lithium battery system is installed.
+
+2.5 If the cabinet is damaged (dented, fallen, flooded), switch the system off using the procedure in Section 7.4, keep away from it and contact your installer. Do not switch it back on until it has been inspected.
+
+2.6 Children must not play with the system. The front panel buttons are protected by a child lock that is enabled by default.
+
+3. SYSTEM OVERVIEW
+
+3.1 The HB-10 stores electricity produced by your solar panels, or taken from the grid at cheap times, and returns it to your home when you need it. In the event of a grid outage, it can supply the circuits connected to the backup output (Section 9) automatically.
+
+3.2 Main components:
+- Battery cabinet: 10.0 kWh of LFP cells, battery management system (BMS), internal temperature sensors and a cell heating film (see Section 8.4).
+- Hybrid inverter: converts the DC current of the solar panels and of the battery into AC current for the home, and vice versa.
+- Gateway: measures the grid connection, switches the backup circuits during an outage and connects the system to the internet.
+- VoltHaven app: monitoring and settings, for iOS and Android.
+
+3.3 Front panel. The front panel has a status LED ring and two buttons (POWER and MODE). The LED ring is green when the system is operating normally, blue when it is supplying backup power during an outage, flashing yellow when a warning is active and red in case of a fault. The percentage of the ring that is lit indicates the state of charge.
+
+4. TECHNICAL SPECIFICATIONS
+
+4.1 Battery
+- Cell chemistry: lithium iron phosphate (LFP)
+- Nominal capacity: 10.0 kWh
+- Usable energy at normal temperature: 9.6 kWh (state-of-charge window 100% to 4%; see Section 8.2)
+- Nominal voltage: 51.2 V
+- Design life: 6,000 cycles or 10 years, whichever comes first
+
+4.2 Inverter
+- Maximum continuous AC output (grid-connected): 5.0 kW
+- Maximum continuous AC output (backup): 3.6 kW
+- Peak output (backup, 10 seconds): 5.4 kW
+- Maximum solar input: 6.5 kWp across two MPPT trackers
+- Discharge efficiency (battery DC to home AC): 95%
+- Round-trip efficiency (AC to battery to AC): 90%
+- Standby consumption: less than 15 W
+
+4.3 Environment
+- Operating temperature (discharging): −10 °C to +45 °C
+- Operating temperature (charging): 0 °C to +45 °C (cell temperature; see Section 8.3)
+- Humidity: 5% to 95%, non-condensing
+- Ingress protection: IP55 (suitable for indoor installation and sheltered outdoor locations)
+- Maximum altitude: 2,000 m
+- Noise: less than 30 dB(A) at 1 m
+
+4.4 Dimensions and weight
+- Cabinet: 1,100 × 600 × 210 mm, 118 kg
+- Gateway: 300 × 220 × 90 mm, 3.2 kg
+
+5. INSTALLATION [INSTALLER]
+
+5.1 Choosing the location. Install the cabinet on a load-bearing wall or on the floor stand supplied, indoors or in a sheltered location such as a garage, utility room or covered carport. The location must allow access for maintenance and must respect the clearances in Section 2.3.
+
+5.2 Temperature considerations. The system works best when the cells stay between 15 °C and 30 °C. In unheated locations such as garages, the cells may become cold in winter, which limits the energy available (Section 8.3). Where possible, choose a location that stays above 5 °C all year round.
+
+5.3 Mounting. Fix the wall bracket with the six anchors supplied, checking that the wall can carry at least four times the weight of the cabinet. Two people are required to lift the cabinet onto the bracket. Fit the two anti-tip screws at the bottom of the cabinet.
+
+5.4 Electrical connection. Connect the inverter to the main distribution board through a dedicated circuit breaker and residual current device, sized according to local rules. Connect the solar strings to the PV inputs, respecting polarity. Connect the backup output to the backup distribution board, on which only the circuits to be supplied during an outage are wired.
+
+5.5 Gateway. Install the gateway next to the main distribution board and fit the current transformers on the grid connection cables, with the arrows pointing towards the house. Connect the gateway to the inverter with the communication cable supplied (maximum 30 m).
+
+5.6 Earthing. The cabinet and the inverter must be connected to the earthing system of the building. Check the continuity of the earth connection before commissioning.
+
+6. COMMISSIONING [INSTALLER]
+
+6.1 Before switching on, check all connections, the tightness of the terminals and the polarity of the battery and solar cables.
+
+6.2 Switch on the battery breaker, then the AC breaker, then press POWER for three seconds. The LED ring turns white during the self-test, which lasts about two minutes.
+
+6.3 Use the installer menu in the app to register the system, select the country grid code, set the maximum export power if required by the grid operator, and declare whether a backup board is connected.
+
+6.4 Run the backup test from the installer menu: the gateway disconnects the grid for 60 seconds and the system must supply the backup circuits without interruption. Record the result in the commissioning report.
+
+6.5 Hand over the system to the owner: explain the LED colours, the operating modes, the shutdown procedure and the importance of keeping the firmware up to date.
+
+7. DAILY OPERATION
+
+7.1 Operating modes. The operating mode is selected in the app under Settings > Mode:
+- Self-consumption (default): the battery charges from surplus solar production and discharges to cover the home's consumption, minimising the electricity bought from the grid.
+- Time-of-use: the battery charges from the grid during the cheap hours you define and discharges during expensive hours.
+- Backup only: the battery is kept full and only discharges during a grid outage.
+
+7.2 Backup reserve. In self-consumption and time-of-use modes, you can set a backup reserve (default 20%, adjustable from 0% to 80%). During normal grid-connected operation, the system does not discharge the battery below this reserve, so that energy remains available in case of an outage. During a grid outage, the reserve is released and the battery can discharge down to the minimum state of charge set by the BMS (Section 8).
+
+7.3 Eco display. To save energy, the LED ring dims after five minutes without interaction. Press any button to light it again. The eco display has no effect on the energy available in the battery.
+
+7.4 Shutdown. To switch the system off, press POWER for five seconds until the LED ring goes out, then switch off the AC breaker and the battery breaker, in that order. To switch it back on, follow the steps of Section 6.2.
+
+7.5 Monitoring. The app shows in real time the production of the solar panels, the consumption of the home, the power exchanged with the grid and the state of charge of the battery. Daily, monthly and yearly histories can be exported as CSV files.
+
+8. BATTERY MANAGEMENT AND TEMPERATURE
+
+8.1 Role of the BMS. The battery management system protects the cells by controlling the charging and discharging current, balancing the cells and limiting the state of charge (SOC) according to the cell temperature. These limits cannot be changed by the user or the installer.
+
+8.2 Normal temperature limits. When the cell temperature is 5 °C or above, the BMS allows the battery to charge up to 100% SOC and to discharge down to a minimum of 4% SOC. The usable window is therefore 96% of the nominal capacity, which is the 9.6 kWh stated in Section 4.1.
+
+8.3 Low-temperature limits. When the cell temperature is below 5 °C, LFP cells can be damaged by charging them fully or discharging them deeply. The BMS therefore applies reduced limits:
+- maximum state of charge when charging: 90%;
+- minimum state of charge when discharging: 15%.
+In addition, below 0 °C the battery cannot be charged at all (it can still discharge down to the low-temperature minimum), and below −10 °C both charging and discharging stop until the cells warm up. These limits apply whatever the operating mode, including during a grid outage.
+
+8.4 Cell heating film. When the cell temperature falls below 0 °C and grid or solar power is available, the BMS switches on the heating film to bring the cells back above 0 °C so that charging can resume. The heating film is not used during a grid outage, in order to save the stored energy for the home.
+
+8.5 Charging power in the cold. Between 5 °C and 10 °C, the charging power is limited to 2.5 kW to reduce stress on the cells. This limit affects how quickly the battery charges, not how much energy it can store.
+
+8.6 High temperature. Above 40 °C, the charging and discharging power is progressively reduced. Above 45 °C, the system stops and restarts automatically when the temperature has fallen below 42 °C.
+
+9. BACKUP POWER DURING A GRID OUTAGE
+
+9.1 Automatic switchover. When the gateway detects a grid outage, it disconnects the home from the grid and the inverter supplies the backup circuits within 20 milliseconds. Most appliances, including computers, continue to work without interruption. The LED ring turns blue.
+
+9.2 Estimating backup time. To estimate how long the battery can supply a constant load during an outage, use the following formula:
+
+    Backup time (hours) = Nominal capacity (kWh) × (Starting SOC − Minimum SOC) × Discharge efficiency ÷ Load (kW)
+
+where the starting SOC and the minimum SOC are expressed as fractions (for example 0.90 for 90%), the minimum SOC is the one applied by the BMS at the current cell temperature (Section 8), and the discharge efficiency is the value given in Section 4.2. The discharge efficiency already includes the inverter's own consumption, so the standby consumption must not be subtracted again. The round-trip efficiency is used only to estimate the cost of storing grid electricity and must not be used in this formula.
+
+9.3 Example. At normal temperature, starting from 100% SOC, with a constant load of 1.2 kW: 10.0 × (1.00 − 0.04) × 0.95 ÷ 1.2 = 7.6 hours.
+
+9.4 Recharging during an outage. If the sun is shining, the solar panels continue to supply the home and recharge the battery during an outage, within the charging limits of Section 8. Without solar production, the battery cannot be recharged until the grid returns.
+
+9.5 Overload. If the backup circuits draw more than 3.6 kW continuously, or more than 5.4 kW for more than ten seconds, the inverter stops the backup output to protect itself and tries again after one minute. Avoid running several large appliances (oven, kettle, washing machine) at the same time during an outage.
+
+9.6 End of the outage. When the grid returns, the gateway waits until it is stable for at least 60 seconds, then reconnects the home. The battery then resumes its normal operating mode.
+
+10. MAINTENANCE
+
+10.1 The HB-10 requires no routine maintenance by the user other than keeping the cooling air inlets free of dust and leaves. Clean the outside of the cabinet with a dry cloth; do not use water jets or solvents.
+
+10.2 Have the system inspected by your installer every two years, or after any event that may have damaged it (flooding, impact, fire nearby). The inspection includes checking the tightness of the terminals, the earthing and the insulation resistance of the solar strings.
+
+10.3 Keep the firmware up to date. Updates are installed automatically overnight when the system is connected to the internet, unless you have disabled automatic updates in the app. You can check the installed version under Settings > About.
+
+11. TROUBLESHOOTING
+
+11.1 The LED ring is flashing yellow: a warning is active. Open the app to see the warning message. Common warnings include "Cell temperature low — charging limited", "Internet connection lost" and "Solar string 2 voltage low".
+
+11.2 The LED ring is red: a fault has stopped the system. Note the fault code shown in the app and contact your installer. Do not switch the system off and on more than once in an attempt to clear the fault.
+
+11.3 The battery never reaches 100% in winter: this is normal when the cells are below 5 °C (Section 8.3). The state of charge shown in the app is always the real SOC of the cells; when the low-temperature limit is active, the app also displays "Cold limit 90%".
+
+11.4 The backup did not start during an outage: check that a backup board is declared in the installer settings, that the battery was not at its minimum SOC, and that the cells were not below −10 °C.
+
+11.5 The app shows no data: check the internet connection of the gateway (the LED on the gateway should be steady green). The system continues to work normally without internet, and the data is uploaded when the connection returns.
+
+12. FAULT CODES
+
+- E101: Cell temperature sensor fault. Contact your installer.
+- E115: Insulation fault on a solar string. Switch off the PV isolator and contact your installer.
+- E204: Grid voltage out of range. The system reconnects automatically when the grid voltage is back to normal.
+- E230: Communication lost between gateway and inverter. Check the communication cable.
+- E310: Backup output overload. Reduce the load on the backup circuits; the system retries after one minute.
+- E402: Cell imbalance detected. The BMS will attempt to rebalance the cells over the next charging cycles; if the code persists for more than seven days, contact your installer.
+
+13. WARRANTY
+
+13.1 VoltHaven guarantees the HB-10 against defects in materials and workmanship for ten years from the date of commissioning, provided it was installed by a certified installer and registered in the app within 30 days.
+
+13.2 The battery is guaranteed to retain at least 70% of its nominal capacity after ten years or after the delivery of 32 MWh of energy, whichever comes first.
+
+13.3 The warranty does not cover damage caused by improper installation, unauthorised opening of the cabinet, flooding, fire, lightning or use outside the environmental conditions in Section 4.3, nor normal capacity loss within the limits of Section 13.2.
+
+13.4 To make a warranty claim, contact your installer, who will open a ticket with VoltHaven support and provide the serial number, the commissioning report and the fault history exported from the app. Replacement parts are shipped to the installer; VoltHaven covers the cost of the parts and a fixed labour allowance for the installer.
+
+13.5 Storage before installation. If the system is stored before installation, keep it in its original packaging, in a dry place between 0 °C and 35 °C, and install it within six months of delivery. Batteries stored for longer than six months must be charged to at least 30% by a certified installer before commissioning, otherwise the warranty may be refused.
+
+13.6 End of life. At the end of its life, the HB-10 must not be thrown away with household waste. Contact your installer or VoltHaven, which will arrange collection and recycling of the battery cabinet free of charge in accordance with the applicable battery regulations. Remove the gateway and keep it if you are replacing the battery with a newer VoltHaven model, as it is compatible with the whole range.
+
+14. FIRMWARE RELEASE NOTES
+
+Firmware 2.2.0
+- Improved accuracy of the state-of-charge estimate after long periods without a full charge.
+- The app now displays the "Cold limit" message described in Section 11.3.
+
+Firmware 2.3.0
+- Added the time-of-use operating mode (Section 7.1).
+- The default backup reserve is changed from 10% to 20% for new installations; existing settings are kept.
+
+Firmware 2.4.0
+- Low-temperature limits (Section 8.3): following additional cell testing, the minimum state of charge when discharging below 5 °C is lowered from 15% to 10%. The maximum state of charge when charging below 5 °C is unchanged at 90%. The normal-temperature limits of Section 8.2 are unchanged.
+- Faster switchover to backup on some grid types.
+
+Firmware 2.4.1
+- Fixed a display issue where the monthly history in the app could show the wrong month in some time zones.
+- No change to battery limits or to the backup behaviour.
+
+######################################################################
+
+My question: my HB-10 is installed in an unheated garage. Tonight there is a grid outage, there is no solar production, and the cells are at 2 °C. The app says the firmware version is 2.4.1, and the battery was charged as full as the BMS allows at that temperature before the outage started. The backup circuits draw a constant 600 W. Using the manual's backup-time formula, how many hours can the battery supply this load? Round to one decimal place.
+'''
+reference = '''Cells at 2 °C are below 5 °C, so the low-temperature limits apply (Section 8.3): maximum 90% SOC.
+Firmware 2.4.1 includes the 2.4.0 change: the low-temperature minimum SOC is 10% (not 15%). The backup reserve is released during an outage (Section 7.2).
+Backup time = 10.0 × (0.90 − 0.10) × 0.95 ÷ 0.6 = 7.6 ÷ 0.6 = 12.67 h ≈ 12.7 hours.
+ANSWER: 12.7'''
+wrong = ['''10.0 × (0.90 − 0.15) × 0.95 ÷ 0.6 = 11.875 ≈ 11.9 h.
+ANSWER: 11.9''', '''Usable 9.6 kWh × 0.95 ÷ 0.6 = 15.2 h.
+ANSWER: 15.2''', '''10.0 × (0.90 − 0.10) × 0.90 ÷ 0.6 = 12.0 h (round-trip efficiency).
+ANSWER: 12.0''']
+
+[task.check]
+type = "number"
+answer = 12.7
+tol = 0.05
+
+[[task]]
+id = "long_context.meeting-transcript-decisions"
+category = "long_context"
+title = "Long meeting transcript: final decisions after several changes"
+tags = ["meeting", "amendment", "json"]
+prompt = '''
+I missed this meeting. Here is the full transcript (automatic transcription, lightly cleaned). Please read it and answer my question at the end.
+
+=== TRANSCRIPT ===
+Lumo Home — Launch planning meeting for the Lumo Halo smart lamp
+Tuesday 17 March 2026, 10:00–11:05, meeting room "Atlas" + video
+Present: Hélène Dubois (Head of Marketing, chair), Marc Lefèvre (PR manager), Inès Moreau (Content lead), Karim Haddad (Finance business partner), Léo Martin (Social media manager), Sanjay Patel (Supply chain manager), Julia Kowalski (Product manager)
+
+[10:02] Hélène: Good morning everyone, thanks for coming. Sanjay is joining by video from the warehouse, he may drop off at some point because the connection there is not great. The goal today is simple: we leave this room with a launch date, a budget and a clear owner for every piece of the launch. Julia, can you start with a two-minute reminder of where the product is?
+
+[10:03] Julia: Sure. So the Lumo Halo is our first lamp with the new light engine. Warm-to-cool white plus full colour, works with the app and with the main voice assistants, and the big selling point is the circadian mode that shifts the colour temperature over the day. Retail price is fixed at 129 euros. Certification is done, all the safety and radio tests passed last week, so from the product side we are ready. The first production batch is 12,000 units, of which 4,000 are reserved for the retail partners and the rest for our own web shop.
+
+[10:05] Hélène: Great. And the reviews programme?
+
+[10:05] Julia: We have twenty samples set aside for reviewers and journalists. Marc, I think you already have a list?
+
+[10:06] Marc: Yes, a first list of about thirty names, I need to cut it down to twenty. Mostly tech and design media, plus a couple of home-improvement magazines that did a nice piece on our desk lamp last year.
+
+[10:06] Hélène: Perfect. Let's start with the date, because everything else depends on it. Last time we talked about mid-May. Sanjay, where are we?
+
+[10:07] Sanjay: As of today, the plan is that the lamps leave the factory on the 6th of April, sea freight, so about four weeks, and they arrive in our warehouse around the 4th or 5th of May. Then we need about three working days to check the batch and ship to the retailers. So stock in the shops and in our warehouse by the 8th of May, if nothing goes wrong.
+
+[10:08] Hélène: So a launch on Tuesday the 12th of May would work?
+
+[10:08] Sanjay: On paper, yes. It's a bit tight but it works.
+
+[10:08] Léo: Tuesday is good for us on social, engagement is always better early in the week. And it's before the long weekends at the end of May.
+
+[10:09] Hélène: OK. Then let's say launch on Tuesday 12 May. Everybody fine with that? … Good. Marc, that gives you embargo dates for the press?
+
+[10:09] Marc: Yes, I would send the samples around the 28th of April with an embargo lifting on the morning of the 12th. That gives them two weeks to test, which is what they usually ask for.
+
+[10:10] Hélène: Good. Next topic, budget. Karim?
+
+[10:10] Karim: So, the launch budget that was approved in the annual plan is 48,000 euros for the campaign. That covers paid social, search ads, the launch video, the press kit and the samples, and the events. It does not include the retail co-marketing, which is paid by the retailers out of their own budgets, so please don't count it.
+
+[10:11] Hélène: How much is the retail co-marketing, just so we know?
+
+[10:11] Karim: About 6,000 from the two big retailers together, for in-store displays. But again, that's their money, it's not in our 48,000.
+
+[10:12] Hélène: OK. And how do we split the 48,000?
+
+[10:12] Karim: The proposal in the plan was roughly half on paid media, 24,000, then 9,000 for the video, 5,000 for PR including the press kit and samples shipping, 6,000 for the launch event, and 4,000 of contingency.
+
+[10:13] Inès: Is the photo shoot in the video line or separate? Because we need product photos for the web shop and the press kit regardless of the video.
+
+[10:13] Karim: It's in the video line. The agency quoted the video and the photos together.
+
+[10:14] Inès: OK, good, then we're fine.
+
+[10:14] Hélène: Let's keep that split for now and come back to it if needed. Now, owners. I'd like one name per workstream. Léo, social media obviously is yours.
+
+[10:15] Léo: Yes. Organic and paid social, the launch countdown, and the community management on launch day.
+
+[10:15] Hélène: Inès, website and content?
+
+[10:15] Inès: Yes: product page, the launch blog post, the newsletter, and the FAQ with customer service.
+
+[10:16] Hélène: Marc, PR and the press kit.
+
+[10:16] Marc: Yes, press kit, press release, the reviewer samples and the embargo. I'll also handle the launch event invitations for the journalists.
+
+[10:17] Hélène: And the event itself? We said a small evening event in the showroom.
+
+[10:17] Julia: I can own the event, since it's mostly product demos. I'll need help on the invitations, but Marc just said he'd do the press ones.
+
+[10:17] Hélène: Good, Julia owns the event. Sanjay, logistics and the retailer deliveries.
+
+[10:18] Sanjay: Yes, no problem.
+
+[10:18] Hélène: Karim, you're the budget owner and you track spending against the plan every two weeks.
+
+[10:18] Karim: Yes. Actually, on budget, I have to give you a piece of news that came in yesterday evening. Finance has asked all teams to reduce the second-quarter campaign budgets by ten percent, because of the delay on the new office move costs. It applies to every campaign that hasn't started spending yet, and that includes ours.
+
+[10:19] Hélène: Ten percent on the 48,000?
+
+[10:19] Karim: Ten percent on the 48,000, yes. Not negotiable, I'm afraid, it came from the CFO directly.
+
+[10:20] Léo: Ouch. Where do we cut?
+
+[10:20] Hélène: Let's not redo the whole split now. Karim, can you propose a new split offline? My instinct is to protect paid media and cut the event a bit.
+
+[10:21] Karim: I'll send a proposal this week.
+
+[10:21] Julia: If we cut the event, I can do it in the showroom with our own staff, no external caterer. That saves maybe 2,000.
+
+[10:22] Hélène: Let's see Karim's proposal first. OK, next: the retailers. Sanjay, Julia, anything new?
+
+[10:22] Julia: Both retailers have confirmed the end-cap displays for launch week. One of them also wants an exclusive colour, a sand-coloured base, but that would be a second batch, so not for launch.
+
+[10:23] Sanjay: Correct, the sand base can't be in the first batch, the factory needs eight weeks for a new colour.
+
+[10:23] Hélène: Then we say no for launch, maybe for the autumn. Julia, can you tell them?
+
+[10:24] Julia: Yes.
+
+[10:24] Hélène: Let's talk about the messaging. Inès, you had a proposal.
+
+[10:24] Inès: Yes. The core message is "light that follows your day". We lead with the circadian mode, then colour, then the app. I tested three headlines with the customer panel and "Light that follows your day" won clearly, 46% preference versus 31% and 23% for the other two. For the product page, I want a short animation showing the light changing from morning to evening.
+
+[10:26] Léo: I love that. For social we can do a time-lapse of a living room over a full day with the lamp. It's cheap to produce, we can shoot it ourselves.
+
+[10:26] Hélène: Good. And the tone?
+
+[10:27] Inès: Warm, simple, no technical jargon in the headline, the specs go lower on the page. We keep the word "circadian" but we explain it in one sentence.
+
+[10:27] Hélène: Fine by me. Marc, does that work for the press release?
+
+[10:28] Marc: Yes, for journalists I'd add more about the light engine, the colour accuracy, things like that, but the headline can be the same.
+
+[10:28] Hélène: OK. Léo, the influencer programme. Where are you?
+
+[10:29] Léo: So I'd like to do a proper influencer programme this time, not just sending lamps. I have a shortlist of eight home and lifestyle creators. To do it well, with paid posts and a giveaway, I would need about 5,000 euros on top of the paid media.
+
+[10:30] Karim: On top? We just lost 4,800.
+
+[10:30] Léo: I know, I know. But last time the influencer posts had a much better return than the search ads.
+
+[10:31] Hélène: Let's park that for a few minutes, I want to hear Sanjay first because I saw he sent a message in the chat.
+
+[10:31] Sanjay: Yes, sorry. I just got an email from the factory. There's a problem with the packaging supplier. The printed boxes will be late, about one week. So the lamps would leave the factory on the 13th of April instead of the 6th.
+
+[10:32] Hélène: Which means?
+
+[10:32] Sanjay: Which means arrival around the 11th or 12th of May, and stock ready around the 15th. So the 12th of May is not possible any more.
+
+[10:33] Hélène: OK. Options?
+
+[10:33] Léo: We keep a Tuesday: Tuesday 19 May.
+
+[10:33] Julia: Or we take a bit more margin and go for Tuesday 26 May?
+
+[10:34] Léo: The 26th is right after the long weekend, a lot of people are away, and our media agency said that week is expensive for ads because of the big sports event. I'd really avoid it.
+
+[10:34] Sanjay: For me, the 19th works if the boxes really leave on the 13th. The factory confirmed the new date in writing, so I'm fairly confident.
+
+[10:35] Hélène: Then we move by exactly one week: the launch is now Tuesday 19 May. Marc, you shift the samples and the embargo by one week as well. Is that OK for everyone? … Good. The 12th is cancelled, everybody please update your plans.
+
+[10:35] Marc: Samples out around the 5th of May, embargo on the morning of the 19th. Fine.
+
+[10:36] Hélène: Back to Léo's influencers. Karim, is there any way?
+
+[10:36] Karim: Not 5,000. Let me think… Because the launch moved, we don't pay the rush fee for the express shipping of the retailer displays, and Julia saves on the event. I could defend 3,000 extra with the CFO, as a specific influencer line, if Léo commits to reporting the results per creator.
+
+[10:37] Léo: Deal. I'd rather have 3,000 now than nothing.
+
+[10:37] Hélène: OK, decided: we add 3,000 to the campaign budget for the influencer programme, on top of the reduced budget after the ten percent cut. Léo owns it and reports per creator. Karim, you confirm with the CFO today?
+
+[10:38] Karim: I'll confirm today, but she already told me that up to 3,000 for a measurable programme would be acceptable, so consider it approved.
+
+[10:38] Hélène: Great. Anything else on budget?
+
+[10:38] Karim: Just a reminder that the 6,000 of retail co-marketing stays outside our budget, and that the contingency line is still in there, it's not a separate pot.
+
+[10:39] Hélène: Thank you. Now, the launch event. Julia?
+
+[10:39] Julia: The evening event in the showroom, on launch day, from 18:30. About sixty guests: twenty journalists, twenty retail buyers and partners, twenty friends of the brand, the early backers from the crowdfunding. Demos of the circadian mode in three mock-up rooms. Since the date moved, I need to re-check that the showroom is free on the 19th.
+
+[10:40] Hélène: Please do that today. If it isn't free, tell me and we'll look at options, but the launch date doesn't move again for the event.
+
+[10:40] Julia: Understood.
+
+[10:41] Inès: Small question about the newsletter: do we send it on launch morning or the evening before with a teaser?
+
+[10:41] Léo: Launch morning, at 8. The embargo lifts at 7 for the press, so the reviews are already out when people open the email.
+
+[10:42] Hélène: Agreed, launch morning.
+
+[10:42] Marc: Before we move on, I need to flag something about me. My wife is expecting our second child in late April, and I'll be on paternity leave from Monday 20 April for four weeks. I'll be back around the 18th of May, so just before the launch, but I won't be around for the samples or for the final press kit.
+
+[10:43] Hélène: Congratulations, Marc! That's great news. OK, then we need someone else on the press kit and the samples. Who can take it?
+
+[10:43] Julia: I could help but honestly with the event and the retailers I'm already full.
+
+[10:44] Inès: I can take the press kit. A lot of it is the same content as the product page and the photos, so it makes sense. I'd need Marc's journalist list and the template from last year.
+
+[10:44] Marc: I'll prepare a handover document before I leave: the final reviewer list, the template, the contacts at the courier for the samples.
+
+[10:45] Hélène: Perfect. So Inès now owns the press kit, including the reviewer samples. Marc, you still own the press release text and you write it before you leave, and you're back for the launch day and the event. Inès, you'll need to work with Marc on the handover before the 20th.
+
+[10:45] Inès: Fine.
+
+[10:46] Léo: Who sends the event invitations to the journalists then? That was Marc too.
+
+[10:46] Marc: I'll send them before I leave, we can do it early, around the 10th of April.
+
+[10:47] Hélène: OK, Marc keeps the invitations. Sanjay, are you still with us?
+
+[10:47] Sanjay: Yes, still here, the connection is holding.
+
+[10:47] Hélène: Anything else from supply chain?
+
+[10:48] Sanjay: Just that the second batch, the one with the possible sand colour, would be ordered in June at the earliest. And I'd like to keep 300 units in reserve in our warehouse for replacements under warranty during the first months, so the web shop will have 7,700 units for sale, not 8,000.
+
+[10:49] Julia: That's fine for me.
+
+[10:49] Hélène: Agreed. Inès, you'll mention the stock in the FAQ? Like "limited first batch"?
+
+[10:49] Inès: I'd avoid "limited", it sounds like a trick. I'll just say when the next deliveries are expected if we sell out.
+
+[10:50] Hélène: Fair. Then customer service. Julia, are they trained?
+
+[10:50] Julia: Training is planned for the week before launch. With the new date, I'll move it to the week of the 11th. They'll get the FAQ from Inès and two lamps to play with.
+
+[10:51] Hélène: Good. Let me think if we've forgotten anything. Pricing is fixed, date is fixed, budget is fixed, owners are clear. Léo, the paid media plan?
+
+[10:51] Léo: I'll send the media plan with the agency next week, based on Karim's new split. Most of the spend in the first ten days after launch.
+
+[10:52] Karim: And please, all of you, send invoices to me with the campaign code LH-26, otherwise they get booked to the wrong place and I spend a week finding them.
+
+[10:52] Hélène: Noted. Last thing: the internal announcement. I'll send an email to the whole company the day before launch, with the press release and the product page link, and a reminder that the staff discount code works from launch day.
+
+[10:53] Julia: And the staff discount is 30%, not 40% like last time, product management asked me to remind everyone.
+
+[10:53] Hélène: Thanks. Oh, one more thing before we close: the launch video. Inès, where is the agency?
+
+[10:54] Inès: They sent the storyboard last Friday. Three scenes: a morning kitchen, a home office in the afternoon, and a living room in the evening, with the light changing in each one. The shoot is planned for the 2nd of April in a rented flat, and the first edit should be ready by mid-April. I'd like everyone to review the storyboard by Friday, especially Julia for the product details.
+
+[10:55] Julia: I looked at it quickly. Two things: the lamp in the office scene is the old desk model, and they show the app with a screen that doesn't exist any more. I'll send them the current screenshots.
+
+[10:56] Inès: Thanks. Also, we need versions in French, German and Spanish for the web shop. The agency asked 1,500 euros for the subtitles and the voice-over in three languages. Karim, can we add that?
+
+[10:56] Karim: Not as extra money, no. If you need it, it comes out of the contingency line, which is already inside the budget. The total doesn't change.
+
+[10:57] Hélène: Then take it from the contingency, but only after Karim's new split confirms there's still enough in it.
+
+[10:57] Inès: OK.
+
+[10:58] Léo: And can we get cut-downs of the video for social? Six seconds and fifteen seconds, vertical format.
+
+[10:58] Inès: Already in the quote, four cut-downs included.
+
+[10:59] Sanjay: Small point on packaging, since we're talking about the boxes. The new boxes are plastic-free, the insert is moulded paper. Inès, maybe that's worth a line on the product page?
+
+[10:59] Inès: Definitely, people ask about it. I'll add it in the FAQ and in the product page specs. Marc, maybe for the press release too.
+
+[11:00] Marc: Yes, one sentence, journalists like that kind of detail.
+
+[11:00] Hélène: Good. And the crowdfunding backers, Julia, do they get anything special?
+
+[11:01] Julia: They get their lamps shipped a week before the launch, with a thank-you card, and they're invited to the event. We promised that during the campaign, so we have to keep it. With the new date, their lamps will ship around the 12th.
+
+[11:02] Hélène: That's a nice touch. Make sure they know about the embargo, though: we can't stop them posting, but we can ask nicely.
+
+[11:02] Julia: I'll put a note in the box asking them to wait until launch morning.
+
+[11:03] Hélène: Perfect. Next meeting in two weeks, same time. I'll send the action items by email this afternoon. Thank you everyone.
+
+[11:03] Marc: Thanks all.
+
+[11:04] Sanjay: Bye.
+
+[Recording stopped]
+=== END OF TRANSCRIPT ===
+
+My question: after everything that was discussed and changed in the meeting, what is (1) the final launch date, (2) the final total campaign budget in euros (excluding the retailers' co-marketing), and (3) the person who now owns the press kit?
+Reply with a JSON object of the form {"launch_date": "YYYY-MM-DD", "campaign_budget_eur": <number>, "press_kit_owner": "<first name>"}.
+'''
+reference = '''- Launch: first set on Tuesday 12 May, then moved by one week because of the packaging delay: Tuesday 19 May 2026 (26 May was rejected).
+- Budget: 48,000 € − 10% = 43,200 €, plus the 3,000 € influencer line added on top of the reduced budget = 46,200 € (the 6,000 € of retail co-marketing is excluded).
+- Press kit: Marc owned it, but he is on paternity leave from 20 April, so Inès took it over.
+
+```json
+{"launch_date": "2026-05-19", "campaign_budget_eur": 46200, "press_kit_owner": "Inès"}
+```'''
+wrong = ['''{"launch_date": "2026-05-12", "campaign_budget_eur": 48000, "press_kit_owner": "Marc"}''', '''{"launch_date": "2026-05-19", "campaign_budget_eur": 43200, "press_kit_owner": "Inès"}''', '''{"launch_date": "2026-05-19", "campaign_budget_eur": 51000, "press_kit_owner": "Inès"}''', '''{"launch_date": "2026-05-19", "campaign_budget_eur": 46200, "press_kit_owner": "Marc"}''']
+
+[task.check]
+type = "json"
+
+[task.check.expect]
+launch_date = "2026-05-19"
+campaign_budget_eur = 46200
+press_kit_owner = {"$any" = ["Inès", "Inès Moreau"]}
+
+[[task]]
+id = "long_context.license-device-limit"
+category = "long_context"
+title = "Software license + release notes: device limit for the version actually installed"
+tags = ["software", "license", "amendment"]
+prompt = '''
+I manage IT for a small company. Below is the licence agreement of our backup software, followed by the release notes. Please read everything and answer my question at the end.
+
+######################################################################
+DRIFTWOOD BACKUP SERVER — COMMERCIAL SOFTWARE LICENCE AGREEMENT
+Document reference DBS-LA-5, issued with version 5.0
+######################################################################
+
+PREAMBLE
+
+This Commercial Software Licence Agreement (the "Agreement") is entered into between Driftwood Data Systems Oy, a company registered in Finland with offices at Satamakatu 14, Turku ("Driftwood", "we" or "us"), and the organisation that purchases a subscription to the Software, as identified in the Order Confirmation ("the Customer" or "you"). By installing, activating or using the Software, you accept the terms of this Agreement. If you do not accept them, do not install or use the Software and request a refund within 14 days of purchase.
+
+ARTICLE 1 — DEFINITIONS
+
+1.1 "Software" means the Driftwood Backup Server application, including the management console, the backup agents, the command-line tools, the documentation and any update or upgrade that we make available to you under this Agreement.
+
+1.2 "Edition" means one of the commercial editions of the Software listed in Schedule 1 (Community, Team, Business). The Edition you have purchased is stated in your Order Confirmation and in the "About" page of the management console.
+
+1.3 "Protected Device" means any computer, server, virtual machine or network-attached storage appliance on which a Driftwood backup agent is installed and registered with your management console, or which is backed up agentlessly through the console. Counting rules are set out in Article 4.
+
+1.4 "Repository" means a storage location (local disk, network share, object storage bucket or tape library) registered in the management console as a destination for backup data.
+
+1.5 "Expansion Pack" means an add-on purchased in addition to a subscription that raises one of the limits of your Edition, as described in Schedule 1.
+
+1.6 "Release Notes" means the notes published by Driftwood with each version of the Software, describing new features, fixes and any change to the limits or terms applicable to that version. The Release Notes for all 5.x versions are appended to this Agreement and form part of it.
+
+1.7 "Subscription Term" means the period for which you have paid, as stated in your Order Confirmation, normally twelve months from the activation date.
+
+1.8 "Order Confirmation" means the document we send you when you purchase or renew a subscription or an Expansion Pack, listing the Edition, the number and type of Expansion Packs and the Subscription Term.
+
+ARTICLE 2 — GRANT OF LICENCE
+
+2.1 Subject to your payment of the applicable fees and your compliance with this Agreement, Driftwood grants you a non-exclusive, non-transferable licence to install and use the Software during the Subscription Term, for your internal business purposes only, within the limits of your Edition.
+
+2.2 You may install the management console on one production server and on one additional server used exclusively for testing or disaster recovery. The test or disaster-recovery console may not be used to protect production devices at the same time as the production console.
+
+2.3 You may make a reasonable number of copies of the Software for backup and archival purposes, provided that all copyright and proprietary notices are reproduced.
+
+2.4 You may not sublicense, rent, lease or lend the Software, use it to provide backup services to third parties (for example as a managed service provider), or reverse engineer it except to the extent that applicable law expressly permits this despite this limitation. Managed service providers must use the separate Driftwood Partner Agreement.
+
+2.5 Affiliates. Companies that control, are controlled by or are under common control with the Customer may use the Software under the Customer's subscription, provided that the combined usage stays within the limits of the Edition and the Customer remains responsible for their compliance.
+
+ARTICLE 3 — EDITIONS AND LIMITS
+
+3.1 Each Edition comes with the limits set out in Schedule 1: the maximum number of Protected Devices, the maximum number of Repositories, the number of concurrent restore jobs and the support level.
+
+3.2 Applicable limits. The limits that apply to you are those stated in Schedule 1 for your Edition, as amended by the Release Notes of the version of the Software that you are actually running on your production management console. Where the Release Notes of a version change a limit, the change applies from that version onwards. A change announced in the Release Notes of a version that you have not installed does not apply to you until you install that version or a later one.
+
+3.3 Expansion Packs. Expansion Packs raise the limits of your Edition by the amounts stated in Schedule 1, as amended in the same way as the base limits under Article 3.2. Expansion Packs are tied to the Edition for which they were purchased; if you upgrade to a higher Edition, any unused value of your Expansion Packs is credited against the price of the upgrade.
+
+3.4 Enforcement. The management console enforces the device limit: once the limit is reached, new agents can be installed but cannot be registered until a device is removed or the limit is raised. Existing Protected Devices are never stopped from being backed up because a limit has been reached.
+
+3.5 Temporary overage. During the first 30 days after a limit change or after you remove an Expansion Pack at renewal, the console allows you to exceed the device limit by up to 10% so that you have time to adjust. After 30 days the limit is strictly enforced for new registrations.
+
+3.6 Downgrades. If you move to a lower Edition at renewal, you must first reduce your usage to the limits of that Edition. The console will not accept the activation key of a lower Edition while your usage exceeds its limits.
+
+ARTICLE 4 — COUNTING PROTECTED DEVICES
+
+4.1 Each Protected Device counts as one device, whether it is a workstation, a laptop, a physical server or a virtual machine, and regardless of the number of disks, volumes or applications on it.
+
+4.2 Virtual machines backed up at the hypervisor level (without an agent inside the guest) count as one device each. The hypervisor host itself does not count as a device unless an agent is also installed on it.
+
+4.3 A network-attached storage appliance counts as one device per 4 TB of protected data, rounded up.
+
+4.4 A device that has been deregistered in the console no longer counts towards the limit, even if backups of that device are kept in a Repository. Its backups remain restorable for the retention period you have set.
+
+4.5 A device that has not completed a backup for 90 consecutive days is flagged as "dormant" in the console. Dormant devices still count towards the limit until you deregister them.
+
+4.6 Devices registered to the test or disaster-recovery console described in Article 2.2 do not count towards the limit, provided that they are not protected by the production console at the same time.
+
+ARTICLE 5 — FEES, RENEWAL AND PRICE CHANGES
+
+5.1 Subscription fees and Expansion Pack fees are payable in advance for the full Subscription Term, as stated in the Order Confirmation.
+
+5.2 Subscriptions renew automatically for successive twelve-month terms unless either party gives notice of non-renewal at least 30 days before the end of the current term. Expansion Packs renew together with the subscription to which they are attached.
+
+5.3 We may change our prices at renewal by notifying you at least 60 days before the end of the current term. Price changes never apply during a Subscription Term that has already been paid.
+
+5.4 Expansion Packs purchased during a Subscription Term are charged pro rata to the remaining months of the term, rounded up to the next whole month.
+
+5.5 All prices are exclusive of VAT and other applicable taxes, which are added to invoices where required.
+
+ARTICLE 6 — UPDATES AND UPGRADES
+
+6.1 During the Subscription Term, you are entitled to all updates (versions whose number changes only in the second or third position, for example from 5.1.0 to 5.2.0 or from 5.2.0 to 5.2.1) and upgrades (versions whose first number changes, for example from 5.x to 6.0) at no additional cost.
+
+6.2 Installing an update is your decision. We recommend installing security updates promptly. Versions are supported for 18 months after the release of the next minor version.
+
+6.3 The version that counts for the application of Article 3.2 is the version number displayed on the "About" page of the production management console. Agents may run an older version than the console without affecting the limits.
+
+6.4 Before installing an upgrade to a new major version, you must read its Release Notes, as major versions may change system requirements and the format of Repositories.
+
+ARTICLE 7 — SUPPORT
+
+7.1 Support is provided according to the support level of your Edition, as described in Schedule 2.
+
+7.2 Support requests must be submitted through the customer portal. Requests sent by e-mail are accepted but are not covered by the response times in Schedule 2.
+
+7.3 Support covers the installation, configuration and use of the Software, and the diagnosis of errors in the Software. It does not cover the configuration of your operating systems, networks, storage hardware or cloud accounts, nor data recovery from damaged media.
+
+7.4 We may ask you to install the latest version of the Software before we investigate an issue that has already been fixed in that version.
+
+ARTICLE 8 — LICENCE COMPLIANCE AND AUDIT
+
+8.1 The management console keeps a licence usage report that you can export at any time. You agree to send us this report within 15 days of a written request, no more than once per calendar year.
+
+8.2 If the report shows that you have exceeded the limits of your Edition outside the temporary overage permitted by Article 3.5, you must either reduce your usage within 30 days or purchase the necessary Expansion Packs or upgrade, at the list price in force, backdated to the start of the overage.
+
+8.3 We will not carry out on-site audits unless the usage report is not provided within the period above.
+
+ARTICLE 9 — DATA PROTECTION AND CONFIDENTIALITY
+
+9.1 The Software runs on your infrastructure. Driftwood does not have access to your backup data, which is encrypted with keys that you control. We cannot recover your data if you lose your encryption keys.
+
+9.2 The management console sends us anonymous usage statistics (number of devices and Repositories, version numbers, error codes) once a week, which we use to improve the Software and to check licence compliance. You can disable this in the settings, in which case Article 8.1 applies for compliance checks.
+
+9.3 Each party will keep confidential any non-public information received from the other party in connection with this Agreement and will use it only for the purposes of this Agreement.
+
+ARTICLE 10 — WARRANTY
+
+10.1 We warrant that, for 90 days from the date of purchase, the Software will perform substantially in accordance with its documentation. Your sole remedy under this warranty is that we will, at our option, correct the defect or refund the fees paid for the current Subscription Term.
+
+10.2 Except as stated in Article 10.1, the Software is provided "as is". We do not warrant that it will be error-free or that every backup will be restorable; you are responsible for testing your restores regularly, as recommended in the documentation.
+
+ARTICLE 11 — LIABILITY
+
+11.1 Neither party is liable for indirect or consequential losses, loss of profits or loss of data, except in case of wilful misconduct or gross negligence.
+
+11.2 Our total liability under this Agreement in any twelve-month period is limited to the fees you paid during that period.
+
+11.3 Nothing in this Agreement limits liability that cannot be limited under applicable law.
+
+ARTICLE 12 — TERM AND TERMINATION
+
+12.1 This Agreement remains in force for as long as you hold a valid subscription.
+
+12.2 Either party may terminate this Agreement with immediate effect by written notice if the other party commits a material breach that is not remedied within 30 days of a written notice describing it.
+
+12.3 When the Agreement ends, the management console switches to restore-only mode: no new backups are performed, but you can restore any existing backup for 12 months, after which the console stops.
+
+ARTICLE 13 — GENERAL
+
+13.1 This Agreement, the Schedules, the Release Notes and the Order Confirmation form the entire agreement between the parties regarding the Software.
+
+13.2 If any provision of this Agreement is held invalid, the remaining provisions remain in force.
+
+13.3 This Agreement is governed by the laws of Finland. The courts of Turku have exclusive jurisdiction, without prejudice to mandatory consumer protection rules where applicable.
+
+######################################################################
+SCHEDULE 1 — EDITIONS AND LIMITS (as issued with version 5.0)
+######################################################################
+
+COMMUNITY EDITION (free)
+- Protected Devices: up to 5
+- Repositories: 1
+- Concurrent restore jobs: 1
+- Expansion Packs: not available
+- Support level: community forum only
+
+TEAM EDITION
+- Protected Devices: up to 25
+- Repositories: up to 3
+- Concurrent restore jobs: 2
+- Device Expansion Pack (Team): adds 10 Protected Devices per pack; a maximum of 3 Device Expansion Packs can be attached to a Team subscription
+- Repository Expansion Pack (Team): adds 2 Repositories per pack
+- Support level: Standard (Schedule 2)
+
+BUSINESS EDITION
+- Protected Devices: up to 100
+- Repositories: unlimited
+- Concurrent restore jobs: 8
+- Device Expansion Pack (Business): adds 25 Protected Devices per pack, no maximum number of packs
+- Support level: Priority (Schedule 2)
+
+Notes to Schedule 1:
+(a) A Device Expansion Pack purchased for one Edition cannot be used with another Edition.
+(b) The limits above are the limits at the release of version 5.0. They may be amended by the Release Notes of later versions, under Article 3.2.
+
+######################################################################
+SCHEDULE 2 — SUPPORT LEVELS
+######################################################################
+
+STANDARD SUPPORT (Team Edition)
+- Portal requests answered within 2 business days (Monday to Friday, 08:00–17:00 Finnish time, excluding Finnish public holidays).
+- Critical issues (all backups failing, or a restore impossible) answered within 1 business day.
+- Remote sessions on request, at our discretion.
+
+PRIORITY SUPPORT (Business Edition)
+- Portal requests answered within 1 business day.
+- Critical issues answered within 4 working hours, including a phone call from an engineer.
+- Remote sessions included.
+- One annual health check of your configuration, on request.
+
+######################################################################
+RELEASE NOTES — DRIFTWOOD BACKUP SERVER 5.x
+######################################################################
+
+Version 5.0.0
+- New management console with a redesigned dashboard showing the status of every Protected Device at a glance.
+- New Repository format with block-level deduplication across devices. Repositories created with 4.x are read-only in 5.0 and must be migrated to back up new data; the migration wizard is in Settings > Repositories.
+- Immutable backups on object storage buckets that support object lock.
+- Removed: support for tape libraries connected by SCSI; only network-attached tape libraries are supported.
+- Licence limits: as stated in Schedule 1 of the licence agreement DBS-LA-5.
+
+Version 5.0.1
+- Fixed an issue where the dashboard could show a device as "failed" after a successful retry.
+- Fixed the e-mail report being sent twice when two administrators were subscribed to the same report.
+- No change to licence limits.
+
+Version 5.1.0
+- New agent for Linux ARM64 devices.
+- Restore of individual mailbox items for on-premises mail servers.
+- Backup windows can now be defined per device group instead of globally.
+- Licence limits — Team Edition: the base number of Protected Devices included in a Team subscription is increased from 25 to 30. The Repository limit and the concurrent restore jobs of the Team Edition are unchanged.
+- Licence limits — Community Edition: unchanged (5 Protected Devices).
+
+Version 5.1.1
+- Security fix for the management console web server (we recommend installing this version promptly).
+- Fixed a crash of the Windows agent when a volume was renamed during a backup.
+- No change to licence limits.
+
+Version 5.2.0
+- New "instant restore" for virtual machines: a VM can be started directly from the Repository while the full restore runs in the background.
+- Reports can now be exported to CSV and PDF.
+- The console can send notifications to chat tools through webhooks.
+- Licence limits — Device Expansion Packs (Team): each Device Expansion Pack attached to a Team subscription now adds 15 Protected Devices (previously 10). This applies automatically to Device Expansion Packs already purchased; no new activation key is needed. The maximum of 3 Device Expansion Packs per Team subscription is unchanged.
+- Licence limits — Device Expansion Packs (Business): unchanged (25 Protected Devices per pack).
+
+Version 5.2.1
+- Fixed the CSV export using a comma as a decimal separator in some languages.
+- Fixed a rare case where a webhook notification was not sent after a failed backup.
+- No change to licence limits.
+
+Version 5.3.0
+- New Repository health check that verifies a random sample of backup blocks every week.
+- Faster first backup of large file servers thanks to parallel scanning.
+- Two-factor authentication for console administrators (TOTP apps).
+- Licence limits — Business Edition: the base number of Protected Devices included in a Business subscription is increased from 100 to 150. Team and Community limits are unchanged.
+
+Version 5.3.1
+- Fixed the weekly Repository health check running at the same time as the backups on some schedules.
+- Fixed the "About" page showing the wrong build date.
+- No change to licence limits.
+
+Version 5.3.2
+- Fixed a memory leak in the management console when more than 50 devices were displayed on the dashboard.
+- Improved the error message when an object storage bucket rejects a request because of an expired access key.
+- No change to licence limits.
+
+Version 5.4.0
+- Agentless backup of cloud file-sharing accounts.
+- New role "restore operator" that can restore data but cannot change backup jobs.
+- Licence limits — Team Edition: the base number of Protected Devices included in a Team subscription is increased from 30 to 40, and the concurrent restore jobs from 2 to 3. Device Expansion Packs (Team) are unchanged at 15 Protected Devices per pack.
+
+######################################################################
+END OF DOCUMENT
+######################################################################
+
+My question: we have a Team Edition subscription with two Device Expansion Packs (Team) attached, according to our Order Confirmation. The "About" page of our production management console says version 5.3.2 (we have not installed 5.4.0 yet). Applying the licence agreement and the release notes, how many Protected Devices can we register in total, not counting the temporary overage of Article 3.5?
+'''
+reference = '''Article 3.2: the limits are those of Schedule 1 as amended by the release notes of the version actually installed (5.3.2), so the 5.4.0 changes do not apply yet.
+- Team base: 25 in Schedule 1, raised to 30 by 5.1.0.
+- Device Expansion Pack (Team): 10 per pack in Schedule 1, raised to 15 by 5.2.0, applying to packs already purchased. 2 packs = 30 devices (within the maximum of 3).
+- 5.3.0 only changed the Business Edition.
+Total: 30 + 2 × 15 = 60 Protected Devices.
+ANSWER: 60'''
+wrong = ['''Team: 25 devices + 2 packs × 10 = 45.
+ANSWER: 45''', '''Latest release notes: base 40 + 2 × 15 = 70.
+ANSWER: 70''', '''Base 30 (5.1.0) + 2 × 10 = 50.
+ANSWER: 50''', '''Base 25 + 2 × 15 = 55.
+ANSWER: 55''']
+
+[task.check]
+type = "number"
+answer = 60
+tol = 0.01
+
+[[task]]
+id = "long_context.home-insurance-water-claim"
+category = "long_context"
+title = "Home insurance policy with exclusions and endorsements: escape-of-water claim payout"
+tags = ["insurance", "amendment", "money"]
+prompt = '''
+We had water damage at home while we were away. Here is our complete home insurance policy: the schedule, the policy wording and the endorsements. Please read it and answer my question at the end.
+
+======================================================================
+NORTHBAY MUTUAL — HOME INSURANCE
+Policy wording HM-24, with Policy Schedule and Endorsements
+======================================================================
+
+POLICY SCHEDULE
+
+Policy number: NBM-H-5583012
+Policyholders: Mr Daniel Okafor and Ms Ruth Lindqvist
+Insured address: 27 Rue des Tanneurs, Merville
+Type of home: detached house, two storeys, built 1987, owner-occupied as main residence
+Period of insurance: from 15 March 2026 to 14 March 2027 (both days included)
+
+Section 1 — Buildings: sum insured 340,000 €
+Section 2 — Contents: sum insured 48,000 €
+Section 3 — Personal possessions away from the home: not included
+Section 4 — Legal expenses: included, limit 25,000 € per claim
+
+Excesses (see General Condition 6):
+- Standard excess: 200 € per claim
+- Escape of water excess: 450 € per claim
+- Subsidence excess: 1,500 € per claim
+
+Single article limit (Section 2): 1,500 €
+Valuables limit (Section 2): 6,000 € in total
+
+Annual premium: 612.40 €, paid monthly by direct debit.
+
+Endorsements applying to this policy: E1, E2, E3 and E4 (see the end of this document).
+
+======================================================================
+PART A — INTRODUCTION
+======================================================================
+
+A1. This policy is a contract between you and Northbay Mutual ("we", "us", "our"). It is made up of this policy wording, the Policy Schedule and any endorsements. Please read them together: the Policy Schedule shows which sections you have chosen and the limits and excesses that apply, and the endorsements change the policy wording or the Schedule for your policy only.
+
+A2. Order of precedence. If an endorsement and the policy wording or the Schedule say different things, the endorsement applies, from its effective date. If two endorsements deal with the same point, the one with the later effective date applies. An endorsement whose effective date falls after the date of an incident does not apply to that incident.
+
+A3. We will cover you for loss or damage happening during the period of insurance shown in the Schedule, provided you have paid the premium and you comply with the terms and conditions of this policy.
+
+A4. This policy is written in plain language. Words shown in bold in the printed version have the special meaning given in Part B; in this text version they are written with a capital letter.
+
+======================================================================
+PART B — DEFINITIONS
+======================================================================
+
+B1. Home: the private dwelling at the insured address, including its garage and outbuildings on the same land, used for domestic purposes only.
+
+B2. Buildings: the structure of the Home, its permanent fixtures and fittings, fitted kitchens and bathrooms, fixed floor coverings (tiles, wooden and laminate floors, fitted carpets), walls, gates, fences, paths, drives, swimming pools, and the service pipes and cables for which you are responsible.
+
+B3. Contents: household goods, furniture, personal belongings, rugs and other floor coverings that are not fixed, and electronic equipment in the Home that belong to you or to a member of your family living with you. Contents do not include anything that forms part of the Buildings, motor vehicles, or money and cards (covered only up to 500 € under Section 2).
+
+B4. Escape of water: water escaping suddenly from a fixed water or heating installation, a washing machine, a dishwasher, a fridge-freezer, a water bed or a fish tank, or from a fixed water pipe or tank, inside the Home.
+
+B5. Excess: the amount you must pay towards each claim, shown in the Schedule (see General Condition 6).
+
+B6. Unoccupied: not lived in by you or by a member of your family, meaning that nobody has slept in the Home. A Home that is visited during the day but where nobody sleeps is still Unoccupied.
+
+B7. Valuables: jewellery, watches, items of gold, silver or other precious metals, works of art, collections of stamps or coins, and furs.
+
+B8. Single article limit: the most we will pay for any one item of Contents, unless it is listed separately in the Schedule.
+
+B9. Period of insurance: the period shown in the Schedule, or any shorter period if the policy is cancelled.
+
+======================================================================
+PART C — SECTION 1: BUILDINGS
+======================================================================
+
+C1. What is covered. We will pay for loss of or damage to the Buildings caused by:
+(a) fire, smoke, lightning, explosion or earthquake;
+(b) storm or flood;
+(c) Escape of water;
+(d) escape of oil from a fixed heating installation;
+(e) theft or attempted theft;
+(f) subsidence, heave or landslip of the land on which the Buildings stand;
+(g) falling trees, branches, aerials, satellite dishes or lampposts;
+(h) impact by any vehicle or animal;
+(i) riot, civil commotion or malicious damage.
+
+C2. How we settle Buildings claims. We will pay the cost of repairing the damage or, where repair is not economical, rebuilding the damaged part, using materials of a similar quality, together with architects' and surveyors' fees and the cost of removing debris, as long as the work has our agreement in advance. We will not take off an amount for wear and tear, provided the Buildings have been kept in a good state of repair.
+
+C3. Matching items. If an item that forms part of a set or suite (for example a bathroom suite or a run of floor covering) is damaged beyond repair and a matching replacement cannot be found, we will pay half of the cost of replacing the undamaged items of the set or suite.
+
+C4. Extensions to Section 1. Section 1 also covers:
+
+C4.1 Trace and access. If there is an Escape of water or an escape of oil, we will pay the cost of finding where it is coming from, including the cost of removing and replacing any part of the Buildings that must be opened up to reach it and making good afterwards, up to 1,000 € per claim. This extension is in addition to the cost of repairing the damage caused by the water or oil itself.
+
+C4.2 Accidental damage to underground services. We will pay for accidental damage to the underground pipes and cables serving the Home for which you are responsible, up to 5,000 € per claim.
+
+C4.3 Alternative accommodation. If the Home cannot be lived in following damage covered by Section 1, we will pay the reasonable cost of comparable alternative accommodation for you, your family and your pets, up to 20% of the Buildings sum insured.
+
+C4.4 Emergency access. We will pay for damage to the Buildings caused by the emergency services forcing entry to the Home to deal with an emergency or a suspected emergency.
+
+C4.5 Replacement locks. We will pay up to 750 € to replace the locks of external doors if the keys are stolen.
+
+C4.6 Garden plants. We will pay for trees, shrubs and plants in the garden of the Home damaged by fire, lightning, explosion, theft or impact by a vehicle, up to 1,000 € per claim and 250 € for any one tree, shrub or plant. We do not pay for damage caused by storm, frost or drought.
+
+C4.7 Property sale. If you have agreed to sell the Home, the buyer will have the benefit of Section 1 until the sale is completed, provided the Home is not otherwise insured.
+
+C5. What is not covered under Section 1. We will not pay for:
+(a) the cost of repairing or replacing the part of the installation, appliance, pipe, tank or joint that caused an Escape of water, unless the failure itself caused damage elsewhere in the Buildings (in which case we pay for that damage, but not for the failed part itself);
+(b) damage caused by water or any other liquid leaking gradually or repeatedly over a period of time, including through failed or worn grout, sealant or seals around showers, baths, sinks and basins, and any rot, mould or deterioration resulting from it;
+(c) damage caused by storm or flood to fences, gates and hedges;
+(d) subsidence damage to swimming pools, terraces, patios, paths and drives unless the main structure of the Home is damaged at the same time;
+(e) damage caused by wear and tear, gradual deterioration, insects or vermin;
+(f) the excess shown in the Schedule.
+
+======================================================================
+PART D — SECTION 2: CONTENTS
+======================================================================
+
+D1. What is covered. We will pay for loss of or damage to Contents while they are in the Home, caused by any of the events listed under C1 (a) to (i).
+
+D2. How we settle Contents claims. We will replace damaged items with new items of the same quality ("new for old"), or pay the cost of replacing them, except for clothing and household linen, for which we will deduct an amount for wear and tear. We will not pay more than the single article limit for any one item, nor more than the Valuables limit for all Valuables in total, as shown in the Schedule.
+
+D3. Extensions to Section 2.
+
+D3.1 Contents in the garden. Contents in the open within the boundaries of the Home are covered up to 1,000 € in total.
+
+D3.2 Food in the freezer. We will pay for food in a freezer in the Home spoiled by a change in temperature, up to 400 €.
+
+D3.3 Guests' belongings. Belongings of your guests in the Home are covered up to 1,000 € in total.
+
+D3.4 Students' belongings. Belongings of a member of your family who is away from home studying are covered up to 3,000 € while in their term-time residence.
+
+D4. What is not covered under Section 2. We will not pay for:
+(a) loss or damage caused by gradual leaks as described in C5(b);
+(b) electrical or mechanical breakdown of any item;
+(c) damage caused by moths, vermin, or by any process of cleaning, repairing or restoring;
+(d) theft from any part of the Home that is shared with other people;
+(e) the excess shown in the Schedule.
+
+======================================================================
+PART E — SECTIONS 3 AND 4
+======================================================================
+
+SECTION 3 — PERSONAL POSSESSIONS AWAY FROM THE HOME
+
+S3.1 This section applies only if the Schedule shows it as included. It covers jewellery, watches, mobile phones, cameras, laptops, bicycles and other personal belongings that you normally carry with you, against loss, theft or accidental damage anywhere in the world for up to 60 days per trip, up to the limit shown in the Schedule. When this section is not included, Contents are covered only while they are in the Home, as described in Section 2.
+
+SECTION 4 — LEGAL EXPENSES
+
+S4.1 We will pay legal costs, up to the limit in the Schedule, for disputes about the purchase of goods or services for the Home, disputes with neighbours about nuisance or trespass, and employment disputes, provided that the dispute arises during the period of insurance and that legal action is more likely than not to succeed.
+
+S4.2 You must contact our legal helpline before appointing a lawyer. We will not pay costs incurred without our agreement.
+
+S4.3 Legal expenses claims are not subject to an excess.
+
+======================================================================
+PART F — GENERAL EXCLUSIONS
+======================================================================
+
+These exclusions apply to the whole policy.
+
+F1. Unoccupancy. We will not pay for loss or damage caused by Escape of water, theft or attempted theft, or malicious damage, if the Home has been Unoccupied for more than 30 consecutive days immediately before the incident.
+
+F2. War and terrorism. We will not pay for loss or damage caused by war, invasion, act of foreign enemy, hostilities, civil war, rebellion or revolution, or by any act of terrorism.
+
+F3. Radioactive contamination. We will not pay for loss or damage caused by ionising radiation or radioactive contamination.
+
+F4. Pre-existing damage. We will not pay for loss or damage that happened before the start of the period of insurance.
+
+F5. Deliberate acts. We will not pay for loss or damage caused deliberately by you or a member of your family.
+
+F6. Business use. We will not pay for loss or damage to property used for business purposes, other than ordinary office equipment used for working from home.
+
+F7. Cyber. We will not pay for loss of data or damage to software caused by a computer virus or a hacker.
+
+======================================================================
+PART G — GENERAL CONDITIONS
+======================================================================
+
+G1. Taking care. You must take all reasonable steps to prevent loss or damage and to keep the Home in a good state of repair.
+
+G2. Telling us about changes. You must tell us as soon as possible about any change in your circumstances that could affect this insurance, for example if the Home is to be lived in by someone else, used for business, or left Unoccupied for more than 30 consecutive days.
+
+G3. Making a claim. You must tell us about any claim as soon as reasonably possible, and in any case within 30 days of discovering the damage. You must take reasonable steps to prevent further damage (for example by turning off the water supply), keep the damaged items until we have had the chance to inspect them, and send us any estimates, invoices and evidence we ask for.
+
+G4. Fraud. If a claim is fraudulent in any way, we will not pay it and we may cancel the policy.
+
+G5. Other insurance. If any loss is also covered by another insurance policy, we will only pay our share of the claim.
+
+G6. Excess. The excess shown in the Schedule applies to each claim. The escape of water excess replaces the standard excess for any claim caused by Escape of water, whether under Section 1 or Section 2. If a single incident gives rise to a claim under both Section 1 and Section 2, we apply only one excess for that incident: the highest excess applicable.
+
+G7. Cancellation. You may cancel this policy at any time by contacting us. If you cancel within 14 days of receiving the policy documents, we will refund the premium in full, provided you have not made a claim. After that, we will refund the premium for the unexpired period of insurance, less an administration fee of 25 €.
+
+G8. Sums insured. The Buildings and Contents sums insured are reviewed at each renewal in line with the national construction cost index and the consumer price index respectively. The premium is recalculated accordingly. Your sums insured are not reduced after a claim is paid.
+
+G9. No-claims discount. If no claim has been paid during the period of insurance, your premium at renewal includes a no-claims discount. A paid claim under Section 1 or Section 2 reduces the discount at the following renewal, but has no effect on the amount paid for that claim. Legal expenses claims do not affect the discount.
+
+G10. Payment of claims. Once we have agreed the amount of a claim, we will pay it within 15 days by bank transfer to the policyholders, or directly to the contractor if you ask us to.
+
+G11. Complaints. If you are not satisfied with our service, please contact our customer relations team. If we cannot resolve your complaint, you may refer it to the insurance ombudsman.
+
+======================================================================
+ENDORSEMENTS
+======================================================================
+
+E1 — Extended unoccupancy for Escape of water
+Effective date: 15 March 2026
+General Exclusion F1 is amended, for loss or damage caused by Escape of water only: the period of 30 consecutive days is replaced by 60 consecutive days, provided that throughout the period of unoccupancy either (a) the central heating was kept on and set to maintain a temperature of at least 12 °C in the Home, or (b) the water supply was turned off at the main stopcock and the water system was drained. For theft, attempted theft and malicious damage, the period of 30 consecutive days in F1 is unchanged.
+
+E2 — Increased trace and access limit
+Effective date: 1 June 2026
+Section 1 Extension C4.1 (Trace and access) is amended: the limit of 1,000 € per claim is increased to 2,500 € per claim. Additional premium: 14.00 € for the remainder of the period of insurance.
+
+E3 — Voluntary increase of the escape of water excess
+Effective date: 1 September 2026
+At the policyholders' request, the escape of water excess shown in the Schedule is increased from 450 € to 650 € per claim, in exchange for a premium reduction of 38.00 € for the remainder of the period of insurance. The standard excess of 200 € and the subsidence excess are unchanged.
+
+E4 — Renewal terms
+Effective date: 15 March 2027
+For the next period of insurance (15 March 2027 to 14 March 2028), the escape of water excess will be 800 € per claim and the trace and access limit will remain 2,500 € per claim. The annual premium will be 598.10 €.
+
+======================================================================
+END OF POLICY DOCUMENTS
+======================================================================
+
+My question: we left the house on 2 December 2026 to visit family abroad and nobody stayed there; we had told Northbay about the trip before leaving, as General Condition G2 requires. The heating was kept on all the time, with the thermostat set to 14 °C (the thermostat's log confirms it). On 9 January 2027 at 03:12, our leak sensor alerted us: a compression joint on the hot-water pipe in the airing cupboard had suddenly failed. A neighbour with a key turned off the water at the main stopcock at 07:30. We came home on 11 January and reported the claim the same day. Our claim contains these items:
+1. Plumber: finding the leak, which meant opening a plasterboard wall and a section of ceiling, then closing and making good: 1,900 €
+2. Plumber: replacing the failed compression joint and the short length of pipe attached to it: 180 €
+3. Repairs to the Buildings damaged by the water (ceilings, plaster, laminate floor in the hall and living room, repainting): 7,850 €
+4. Contents damaged by the water: a sofa (1,240 €), a rug (300 €) and a laptop (1,100 €), all at replacement prices for equivalent new items: 2,640 € in total
+5. While the floor was up, the contractor also found rot under the en-suite shower, caused by water seeping for months through a worn shower-tray seal: repair 1,300 €
+
+Applying the policy, the exclusions and the endorsements in force on the date of the incident, how much in total will Northbay Mutual pay for this claim, in euros, after the excess?
+'''
+reference = '''- Unoccupancy: the house had been unoccupied for 38 days (2 December to 9 January). F1's 30 days is replaced by 60 days for Escape of water by Endorsement E1, since the heating stayed on at 14 °C (at least 12 °C). Covered.
+- Item 1, trace and access: limit 2,500 € (Endorsement E2 from 1 June 2026, replacing 1,000 €), so 1,900 € paid in full.
+- Item 2, the failed joint and pipe itself: excluded (C5(a)).
+- Item 3, Buildings damage: 7,850 €.
+- Item 4, Contents: 2,640 € (new for old, every item under the 1,500 € single article limit).
+- Item 5, gradual leak from a worn shower seal and the resulting rot: excluded (C5(b)).
+- Excess: Escape of water excess, 650 € since Endorsement E3 (1 September 2026); E4 (800 €) only starts on 15 March 2027. One excess only for the Buildings and Contents claims from the same incident (G6).
+Total: 1,900 + 7,850 + 2,640 − 650 = 11,740 €.
+ANSWER: 11740'''
+wrong = ['''Trace and access capped at 1,000 €: 1,000 + 7,850 + 2,640 − 650 = 10,840 €.
+ANSWER: 10840''', '''1,900 + 7,850 + 2,640 − 450 (escape of water excess in the Schedule) = 11,940 €.
+ANSWER: 11940''', '''1,900 + 180 + 7,850 + 2,640 − 650 = 11,920 €.
+ANSWER: 11920''', '''One excess per section: 1,900 + 7,850 + 2,640 − 650 − 650 = 11,090 €.
+ANSWER: 11090''', '''Renewal excess of 800 €: 12,390 − 800 = 11,590 €.
+ANSWER: 11590''', '''The house was unoccupied for more than 30 days, so escape of water is excluded under F1.
+ANSWER: 0''']
+
+[task.check]
+type = "number"
+answer = 11740
+tol = 0.01
