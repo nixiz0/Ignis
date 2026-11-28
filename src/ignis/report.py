@@ -416,7 +416,7 @@ def matters(analysis: dict, runs_by_name: dict, t: dict, catname: dict) -> str:
             body += (f'<tr><td class="model">{v}</td><td class="num">{r["size_gib"] or "—"}</td>'
                      f'<td class="num">{r["speed"] or "—"}</td><td class="num">{r["median_s"] or "—"}</td>'
                      f'<td class="num">{r["tokens"] or "—"}</td><td class="num strong">{r["score"]:.0%}</td>'
-                     f'<td class="num">{_pts(r["vs_best"], t) if r["vs_best"] else '<span class="star">✦</span>'}</td>'
+                     f'<td class="num">{_pts(r["vs_best"], t) if r["vs_best"] else STAR}</td>'
                      + "".join(heat_cell(r["categories"].get(c)) for c in cats) + "</tr>")
         parts.append(f'<h3>{e(fam["family"])}</h3><div class="scroll"><table class="board heatmap">{head}{body}'
                      f'</table></div>')
@@ -442,6 +442,8 @@ def matters(analysis: dict, runs_by_name: dict, t: dict, catname: dict) -> str:
         parts.append(f'<p class="sub">⚠ {t["few"]}</p>')
     return "".join(parts) + "</section>"
 
+
+STAR = '<span class="star">✦</span>'  # the emblem's four-pointed star marks the best
 
 CSS = """
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/BarlowCondensed-Bold.ttf) format("truetype")}
