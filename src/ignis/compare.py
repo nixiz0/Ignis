@@ -119,7 +119,9 @@ def families(runs: list[dict]) -> list[dict]:
                 axis = "reasoning" if same_q else "quant"
                 # orient: quant -> bigger quant first; reasoning -> more reasoning first (slower per question)
                 if axis == "quant":
-                    hi, lo = (a, b) if (va["size_gib"] or 0) >= (vb["size_gib"] or 0) else (b, a)
+                    # bigger file first; runs served by Ollama / LM Studio have no size: use the quant's bits
+                    key = lambda v: (v["size_gib"] or 0, v["bits"] or 0)
+                    hi, lo = (a, b) if key(va) >= key(vb) else (b, a)
                 else:
                     hi, lo = (a, b) if (a.get("median_s_per_question") or 0) >= (b.get("median_s_per_question")
                                                                                   or 0) else (b, a)

@@ -336,15 +336,19 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
                 "effort": cfg.get("effort"), "reasoning_budget": cfg.get("reasoning_budget"),
                 "sampling": cfg.get("sampling") or {}, "max_tokens": max_tokens, "ctx": cfg.get("ctx")}
     sf = rdir / "settings.json"
+    started = datetime.now().isoformat(timespec="seconds")
     if done and sf.exists():
         old_set = json.loads(sf.read_text(encoding="utf-8"))
         diff = {k: (old_set.get(k), v) for k, v in settings.items() if k in old_set and old_set.get(k) != v}
+        started = old_set.get("started") or started
         if diff:
             raise RuntimeError(
                 f"run '{name}' already has answers made with other settings "
                 f"({', '.join(f'{k}: {a} -> {b}' for k, (a, b) in diff.items())}). Resuming would mix them: "
                 f"give this configuration its own --name")
-    sf.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    import sys
+    sf.write_text(json.dumps({**settings, "command": ["ignis"] + sys.argv[1:], "tier": tier, "base_url": base_url,
+                              "started": started}, indent=2), encoding="utf-8")
 
     prev = {}
     if done and (rdir / "summary.json").exists():  # resumed run: earlier segments count too
@@ -517,10 +521,19 @@ def short(s: dict) -> dict:
 
 
 def list_runs() -> list[dict]:
+    """Every run, including interrupted ones (no summary yet): those show how far they got and the command that
+    resumes them (same command, same --name)."""
     out = []
-    for f in sorted((home() / "runs").glob("*/summary.json")):
+    for d in sorted(p for p in (home() / "runs").glob("*") if p.is_dir()):
+        f = d / "summary.json"
         try:
-            out.append(short(json.loads(f.read_text(encoding="utf-8"))))
+            if f.exists():
+                out.append(short(json.loads(f.read_text(encoding="utf-8"))))
+            elif (d / "answers.jsonl").exists():
+                st = json.loads((d / "settings.json").read_text(encoding="utf-8")) if (d / "settings.json").exists() else {}
+                n = sum(1 for l in (d / "answers.jsonl").read_text(encoding="utf-8").splitlines() if l.strip())
+                out.append({"run": d.name, "complete": False, "interrupted": True, "answers_saved": n,
+                            "command": st.get("command"), "started": st.get("started")})
         except Exception as e:
-            out.append({"run": f.parent.name, "error": repr(e)})
+            out.append({"run": d.name, "error": repr(e)})
     return out

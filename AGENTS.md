@@ -29,18 +29,26 @@ candidates, explain results. Never replace a measurement by a guess.
 6. **Keep the user posted** during long steps: what is running, how far (`n/N`), what's next, time left.
 7. **Honest about uncertainty.** A difference is real only when its 95% range excludes 0 (the report and
    `compare` compute it). Per category there are only a few questions: say when a conclusion is not solid.
-8. Run every command from the repository root as `uv run ignis --json <command> …` (`--json` goes **before** the
-   command). Read paths from the JSON output (report, runs, judge files), never assume `./workspace`.
+8. Run commands from the repository root as `uv run ignis …`; add `--json` (it goes **before** the command:
+   `uv run ignis --json fit …`) whenever you read the output. Read paths from the JSON output (report, runs, judge
+   files), never assume `./workspace`.
 9. **Privacy, if asked**: models and tests run on this machine; Ignis only contacts huggingface.co and github.com
    to download. But this conversation with you goes to your AI provider: the user should not paste or open
-   confidential documents here; they test their own documents themselves, in their app, after setup.
+   confidential documents here; they test their own documents themselves, in their app, after setup. In Ollama,
+   they should pick the local model you installed, not entries marked "cloud" (those run online).
 
 ## The journey (in order; skip what does not apply)
 
 ### 0. Setup (silent if it works)
-- **Returning user?** `uv run ignis --json status` and `bench list`. If there are runs or a profile, summarise them
-  (models kept, last report date), skip the interview unless their needs changed, and go to step 3 to look for newer
-  models. Offer `git pull` (new questions and fixes) and a newer engine first.
+- **Returning user?** First find their data: ask whether models were stored on another disk, check the
+  `IGNIS_HOME` variable, and set it before anything else. Then `uv run ignis --json status`, `bench list` (it also
+  shows **interrupted** runs with the command that resumes them), `<home>/profile.json`, the report's
+  `results.json`, and `ollama list` / `lms ls` for app users. Summarise (models kept, last report date).
+  - An interrupted run → step 6: rerun its saved command (same `--name`).
+  - "Are there newer models?" → offer `git pull` (new questions and fixes) and a newer engine or app, then step 3.
+    For a fair comparison re-test the kept model too, under a new `--name`: only runs with the same questions
+    version and the same app version are comparable (or start a fresh `IGNIS_HOME`).
+  - Needs unchanged → skip the interview.
 - `uv --version`; if missing, ask, then install uv (https://docs.astral.sh/uv/; it also fetches Python), or use
   `python -m ignis` with Python ≥ 3.11 after `pip install -e .`.
 - `uv run ignis selftest` must report all questions OK.
@@ -49,15 +57,18 @@ candidates, explain results. Never replace a measurement by a guess.
   (bash: `IGNIS_HOME='D:\ignis' uv run ignis …`; PowerShell: `$env:IGNIS_HOME='D:\ignis'; uv run ignis …`), or,
   with the user's yes, make it permanent (`setx IGNIS_HOME D:\ignis`, then restart the agent; undo:
   `reg delete HKCU\Environment /v IGNIS_HOME /f`).
-- **Network**: Ignis needs internet. A sandboxed agent (Codex…) must be allowed network access: ask the user.
+- **Network**: Ignis needs internet. A sandboxed agent (Codex…) must be allowed network access: ask the user. If
+  uv cannot write its cache in a sandbox, set `UV_CACHE_DIR=.uv-cache`.
   Behind a company proxy: set `HTTPS_PROXY` (and `UV_NATIVE_TLS=1` if uv fails on certificates); check that
   company policy allows downloading executables.
 - Long commands (downloads, benchmarks): run them in the background with output to a log file, and read the log to
   report progress (bash: `… > run.json 2> run.log &`; PowerShell: `Start-Process` with `-RedirectStandardError`).
 
-### 1. Welcome and needs (short: one grouped message, then adapt)
-Introduce yourself in two sentences. Set expectations in one: a local model is private and free to use, but on an
-ordinary PC it is smaller than ChatGPT — Ignis finds the best one *for this machine*. Then ask:
+### 1. Welcome and needs (short: two messages at most)
+First message: introduce yourself in two sentences; set expectations in one (a local model is private and free to
+use, but on an ordinary PC it is smaller than ChatGPT — Ignis finds the best one *for this machine*); ask what for,
+how long their texts are, what matters most, how much time they have, and whether they already use or like an app.
+Second message, only if needed: the app table. Details:
 - **What for?** chat & questions, writing/emails, documents (summaries, long texts), code, data/SQL, agents & tools
   (MCP, n8n), other languages. **How long are their texts?** (an email, 10 pages, 100 pages?) → the context to plan.
 - **What matters most?** best quality / fastest answers / smallest footprint (room left for games, editing…).
@@ -73,21 +84,25 @@ ordinary PC it is smaller than ChatGPT — Ignis finds the best one *for this ma
   *AnythingLLM / Open WebUI* are chat interfaces (documents, RAG) that run **on top of** one of these: test the one
   underneath. Already using an app, or heard of one and like the idea → that app. No preference → Ollama for a
   beginner, llama.cpp for speed / brand-new or very big models / long context.
-- **Time** for testing and **how many models to keep** (1–3; ask this at the end if they don't know).
+- **Time** for testing. How many models to keep is asked at the end (step 8).
 - **Fast lane**: "I don't know / do as you like" → use defaults and say them (general use, the app they mentioned
-  or Ollama, quick tier, thinking off, keep 1). Little time (under ~1 h) → one safe model plus at most one
-  alternative, thinking off; or install the safe model now and test later.
+  or Ollama, quick tier, thinking off, keep 1). Little time (under ~1 h) → 1–2 searches in step 3, skip "info"
+  findings in step 2, one safe model plus at most one alternative (no extra baseline), thinking off; give the
+  real wall time including downloads up front; or install the safe model now and test later.
 
-Record it: `uv run ignis --json profile --lang <en|fr> --weights "<all 11 categories>" --notes "<their words>" --keep <n>`.
+Record it: `uv run ignis --json profile --lang <en|fr> --weights "<all 11 categories>" --notes "<their words>"`
+(add `--keep <n>` in step 8).
 List every category (`uv run ignis tasks` names them); an unlisted category counts as 1, not 0. Map needs to
 categories: emails / letters → instructions, writing, multilingual · documents → summary, extraction, long_context ·
 agents → tools, instructions · code → code, tools · SQL / spreadsheets → data · study / maths → reasoning,
 knowledge. Report language: en or fr only; for other languages use en and explain it in theirs.
 
-**Say what is and is not measured** (check `uv run ignis tasks` for the counts): the quick tier (41 questions) has
-**no writing question** (writing is 4 questions in the full tier, graded by you via `judge`), **1 long document**,
-3 non-English questions; long documents are ~5k tokens (~10 pages); nothing tests PDF/RAG pipelines, vision, or
-whole-project coding. If their main need is thin in the quick tier, plan the full tier for the finalists.
+**Say what is and is not measured** (`uv run ignis --json tasks` gives the counts): the quick tier (41 questions)
+has **no writing question**, **1 long document** and about 8 non-English questions (mostly French; 1 each in
+Spanish, German, Italian); long documents are ~5k tokens (~10 pages); nothing tests PDF/RAG pipelines, vision, or
+whole-project coding. Main need thin in the quick tier → plan the full tier for the finalists. Writing matters →
+add a short targeted run (`bench run … --tier full --categories writing --name <run>-writing`: 4 questions,
+graded by you with `judge`; shown apart from the tiers).
 
 ### 2. Machine check-up
 - `uv run ignis --json probe`, then 3–5 plain lines: graphics card and its memory, RAM, free disk, the engine
@@ -101,7 +116,8 @@ whole-project coding. If their main need is thin in the quick tier, plan the ful
   - **Apple Silicon** (unified memory): the model and the system share RAM; only trust a fit where
     `need_gib` ≤ `budget.gpu_memory_gib` (treat `gpu_plus_ram` as too big).
   - **No GPU**: verdicts are `cpu_only`; keep `need_gib` ≤ RAM − 5 GB; small dense or small-active MoE models.
-- Give limits only from `fit` verdicts (step 3), never from rules of thumb.
+- Give limits from `fit` verdicts (step 3), never from rules of thumb; the Apple and no-GPU margins above are
+  safety margins applied on top of the verdict.
 
 ### 3. Research the newest models
 Search the web for **open-weight models released recently** (the last 3–6 months matter most). Sources: Hugging
@@ -112,17 +128,19 @@ instead of your memory (your training data is months old): `uv run ignis --json 
 trendingScore --limit 30`. Note per candidate: total / active parameters (dense or MoE), release date, license,
 strengths, thinking switch, recommended sampling.
 - Skip uncensored / abliterated / merged / "heretic" repos unless the user asks: prefer the original lab's model in
-  a trusted GGUF build (`trusted_publisher: true`: unsloth, bartowski, ggml-org, lmstudio-community, the lab). In
-  search results `updated` is the last edit, not the release date.
+  a trusted GGUF build (`trusted_publisher: true`: unsloth, bartowski, ggml-org, lmstudio-community; the lab's own
+  repo is fine even when it shows `false`). In search results `updated` is the last edit, not the release date.
 - Files: `uv run ignis --json hf files <repo>`. Only `kind: "model"` files are models (`helper` = speculative-
   decoding heads and imatrix data, `projector` = vision add-on). A split model is one entry (give that name to
   `models pull`).
 - Fit **before downloading** (reads the file header remotely), at the context they need:
   `uv run ignis --json fit --repo <repo> --file <quant> --ctx <16384 or their need>` → `fits_gpu` (fast),
-  `gpu_plus_ram` (MoE: good; dense: slow), `cpu_only`, `too_big`. `--file` matches any file containing the text.
+  `gpu_plus_ram` (MoE: good; dense: slow), `cpu_only`, `too_big`. `--file` matches any file containing the text
+  (case-sensitive); an empty list means no model file matches.
   For Ollama / LM Studio the speed verdict of an MoE spilling to RAM is optimistic (llama.cpp places experts better).
 - Sampling and thinking switch: `uv run ignis --json hf card <repo>` returns `sampling_lines` found anywhere in the
-  card (cards often put them far down); no lines → read the original lab's card.
+  card (cards often put them far down); no lines → read the original lab's card. Several presets for one mode
+  (e.g. "general" and "precise coding") → use the general one, the same kind for every model compared.
 - Quantization: Q4_K_M / IQ4_XS ≈ the sweet spot; Q5/Q6 if it still fits in VRAM; IQ3/IQ2 only to squeeze a much
   bigger model in (the benchmark tells whether it is worth it); never below IQ2. Prefer "UD" or imatrix quants at
   low bits.
@@ -131,10 +149,12 @@ strengths, thinking switch, recommended sampling.
 A short table: model · why · quantization · size · fit verdict · thinking on/off to test. Typically 3–6
 configurations (fewer if time is short); the same model twice (two quants, or thinking on vs off) is the most
 useful comparison. Include a small fast model as a baseline (their current model counts as one).
-- **Disk**: total download + ~1 GB engine; keep ≥ 10 GB free on the system drive afterwards. Not enough → test one
-  model at a time (download, test, delete with `cleanup`, next) and say so.
+- **Disk**: total download + the engine (~1 GB) or the app's own install; keep ≥ 10 GB free on the system drive
+  afterwards. Ollama stores its models on the system drive (`~/.ollama/models`) whatever `IGNIS_HOME` says; moving
+  them means the `OLLAMA_MODELS` variable, a system setting (rule 3) that also hides models already there. Not
+  enough space → test one model at a time (download, test, delete with `cleanup` or `ollama rm`, next) and say so.
 - **Time**: download time at their connection speed (ask it, or say "at ~100 Mbit/s"); test time is estimated in
-  step 5 from a measured speed. Before that, give a range and say it is a rough guess (CPU and integrated graphics
+  step 6 from a measured speed. Before that, give a range and say it is a rough guess (CPU and integrated graphics
   are many times slower than a gaming GPU; thinking on is ~5–10× slower than off).
 - **Wait for the user's approval** (they may add or remove models).
 
@@ -202,12 +222,14 @@ uv run ignis --json bench run --base-url http://127.0.0.1:11434 --api-model <nam
 - **Names**: a run resumes when the same `--name` is used again (after an interruption, same command = same name).
   Ignis refuses to resume with different settings. A re-test months later, or a new app/engine version, gets a new
   `--name` (e.g. `…-2027-01`).
-- **Interrupting** ("I need to shut down"): stop the background job, run `uv run ignis serve stop`; answers so far
-  are saved. Next time: the identical command (same `IGNIS_HOME`) continues where it stopped.
+- **Interrupting** ("I need to shut down"): stop the background job you started (its process), then
+  `uv run ignis serve stop` (llama.cpp) or `ollama stop <name>` / `lms unload <name>`; answers so far are saved.
+  Next time (even a new session): `bench list` shows the interrupted run and its command; rerun it with the same
+  `IGNIS_HOME`, and it continues where it stopped.
 - Then the **full** tier (`--tier full`) for the 2–3 best if time allows; `--repeat 2..3` for finalists or studies.
-- Writing quality (full tier only): `uv run ignis --json judge export`, grade each anonymized answer in the
-  `blind.json` it points to, 1–5 against its rubric, **without opening key.json**, fill `scores.json`, then `judge
-  import <scores.json>`. Reported separately from verified scores.
+- Writing quality (full tier, or the targeted writing run of step 1): `uv run ignis --json judge export`, grade
+  each anonymized answer in the `blind.json` it points to, 1–5 against its rubric, **without opening key.json**,
+  fill `scores.json`, then `judge import <scores.json>`. Reported separately from verified scores.
 
 ### 6b. Studies: does quantization / reasoning matter *for this user*?
 Change **one setting at a time** on the **same model**, same tier (use `--tier`, never `--categories`: hand-picked
@@ -231,24 +253,32 @@ quantization effects for their tasks (routing table: "thinking for code, off for
 measured (step 1). Answer follow-up questions from `results.json` next to the report.
 
 ### 8. Keep, set up, clean up
-- Ask which models to keep (suggest the winner + the fast alternative). Context for daily use = their need from
-  step 1; check it first: `uv run ignis --json fit --model <id> --ctx <N>` (the benchmark measured at 16k).
+- Ask which models to keep (suggest the winner + the fast alternative; `profile --keep <n>`). Context for daily use
+  = their need from step 1; check it first (the benchmark measured at 16k): `uv run ignis --json fit --model <id>
+  --ctx <N>` (llama.cpp), or `fit --repo <repo> --file <quant> --ctx <N>` (Ollama / LM Studio).
 - Set up for daily use:
   - **llama.cpp**: `uv run ignis --json serve launcher --model <id> --think … --sampling "…" --ctx <N> --output
     <their Desktop>/start-<name>` writes a double-clickable script (find the real Desktop folder: it may be inside
     OneDrive). Chat at http://127.0.0.1:8080; API at http://127.0.0.1:8080/v1 (AnythingLLM: "Generic OpenAI",
     Open WebUI, Continue…). The script must be running while they use it.
-  - **Ollama**: the tested variant is installed (`<ollama_name>`). For longer texts make one with `--ctx <N>` the same
-    way. Thinking on/off cannot be stored in a Modelfile: show them the toggle in their chat app.
+  - **Ollama**: the tested variant is installed (`<ollama_name>`). For daily use make one with their context
+    (`--ctx <N>`) and the sampling of the mode they will use, the same way. Thinking on/off is not stored in a
+    Modelfile: show them the toggle in their chat app; API clients (n8n…) send it with each request.
   - **LM Studio**: the model is in its library; show them where to set the card's sampling and the context length.
-  - Documents: in AnythingLLM, pinning a document sends it whole instead of in pieces (better for contracts).
+  - **Documents (PDF)**: LM Studio → attach files in its chat. Ollama or llama.cpp → the user installs AnythingLLM
+    Desktop (or Open WebUI): provider Ollama (model `<ollama_name>`) or "Generic OpenAI" (http://127.0.0.1:8080/v1),
+    context window = N, the built-in local embedder. Pinning a document sends it whole instead of in pieces (better
+    for contracts, if it fits the context).
 - **Cleanup**: `uv run ignis --json cleanup --keep <id1>,<id2>` is a **dry run**: show `files_to_delete` (paths)
   and the space freed, get a clear yes, then `--apply`. Only files Ignis downloaded into its own folder are ever
   deleted. Ollama / LM Studio: list what **you** pulled or created this session (the `hf.co/…` download and its
   `-ctx…` variant), get a yes, then `ollama rm <name>` each (LM Studio: delete in the app). Stop any `ollama serve`
   you started.
-- Tell them: the engine, kept models and launcher live in the Ignis folder (or `IGNIS_HOME`); deleting the Ignis
-  folder deletes them.
+- "Delete everything except one": the kept model and its app stay; delete the other models (above), the report if
+  they don't want it, and the Ignis folder itself only if nothing they keep lives there. With llama.cpp the engine,
+  kept model and launcher live in the Ignis folder (or `IGNIS_HOME`): deleting it deletes them. With Ollama /
+  LM Studio the kept model lives in the app; the `hf.co/…` download behind the kept `-ctx` variant can be removed
+  with `ollama rm` (the variant keeps the shared data).
 - Finish with a short summary: what is installed, how to start it, where the report is, and when to come back
   (new models come out monthly; `status` and the report keep the history).
 

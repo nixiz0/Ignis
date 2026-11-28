@@ -128,6 +128,15 @@ class Safety(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 _sampling(bad)
 
+    def test_profile_weights(self):
+        import argparse
+        import json
+        from ignis.cli import cmd_profile
+        from ignis.util import home
+        cmd_profile(argparse.Namespace(lang="fr", weights="code=3,tools=2,summary=0", notes=None, keep=1, json=True))
+        prof = json.loads((home() / "profile.json").read_text(encoding="utf-8"))
+        self.assertEqual(prof["weights"], {"code": 3.0, "tools": 2.0, "summary": 0.0})
+
     def test_helper_files_are_not_models(self):
         from ignis.hf import file_kind
         self.assertEqual(file_kind("MTP/mtp-Qwen3.8-27B-Q4_K_M.gguf"), "helper")

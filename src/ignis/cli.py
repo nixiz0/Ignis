@@ -200,7 +200,14 @@ def cmd_profile(a):
         prof["lang"] = a.lang
     if a.weights:
         from ignis.tasks import CATEGORIES
-        w = _sampling(a.weights)
+        w = {}
+        for kv in re.split(r"[,;]", a.weights):
+            if kv.strip():
+                k, _, v = (x.strip() for x in kv.partition("="))
+                try:
+                    w[k] = float(v)
+                except ValueError:
+                    raise SystemExit(f"--weights: '{kv.strip()}' must be category=number (0-3)")
         bad = [k for k in w if k not in CATEGORIES]
         if bad:
             raise ValueError(f"unknown categories {bad}; valid: {', '.join(CATEGORIES)}")

@@ -44,7 +44,7 @@ def findings(p: dict) -> list[dict]:
     if sys.platform == "win32" and plan and not re.search(r"high|perf|ultimate|élevées|optimales", plan):
         add("power_plan", "medium", f"Windows power plan is '{p['power_plan']}'",
             "Balanced plans lower CPU clocks between bursts; prompt processing and RAM-offloaded layers are CPU-bound.",
-            "Settings > System > Power > Best performance, or: powercfg /setactive SCHEME_MIN (reversible).")
+            "Settings > System > Power > Best performance, or: powercfg /setactive SCHEME_MIN (undo: powercfg /setactive SCHEME_BALANCED).")
     if sys.platform.startswith("linux") and plan and plan not in ("performance",):
         add("cpu_governor", "medium", f"CPU governor is '{plan}'",
             "The 'performance' governor keeps clocks high during generation.",

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import json
+import shutil
 import math
 import webbrowser
 from datetime import datetime
@@ -248,16 +249,18 @@ def scatter_svg(runs: list[dict], t: dict) -> str:
             ly = Y(sc) - 9 if Y(sc) - 9 > TOP + 12 else Y(sc) + 18
             g.append(f'<text x="{X(sp) + dx:.1f}" y="{ly:.1f}" class="lbl" text-anchor="{anchor}">'
                      f'{e(label(r, t)[:42])}</text>')
-    return f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" aria-label="{e(t["chart"])}">{"".join(g)}</svg>'
+    return (f'<div class="chart-wrap"><div class="in"><svg viewBox="0 0 {W} {H}" class="chart" role="img" '
+            f'aria-label="{e(t["chart"])}">{"".join(g)}</svg></div></div>')
 
 
 def heat_cell(rate) -> str:
     if rate is None:
         return '<td class="na">—</td>'
-    ramp = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd",
-            "#1b64be", "#1757ac"]
-    c = ramp[min(10, int(round(rate * 10)))]
-    ink = "#0b0b0b" if rate < 0.55 else "#ffffff"
+    # surface_hi -> a deep cyan: the cyan structures the data without shouting (Blueprint Tech Noir)
+    a, b = (0x14, 0x20, 0x32), (0x00, 0x8C, 0x9A)
+    k = 0.08 + 0.92 * max(0.0, min(1.0, rate)) ** 1.3
+    c = "#%02x%02x%02x" % tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+    ink = "#F3F6FA"
     return f'<td class="heat" style="background:{c};color:{ink}">{rate:.0%}</td>'
 
 
@@ -389,9 +392,9 @@ def finding_html(f: dict, t: dict, catname: dict) -> str:
         groups[key].append(f"<i>{e(catname.get(c, c))} {_pts(dd, t)}</i>")
     rows = "".join(f"<div class=\"cats {k}\"><span>{t['hit'] if quant and k == 'hurts' else t[k]}</span> "
                    f"{''.join(v)}</div>" for k, v in groups.items() if v)
-    return (f"<div class=\"finding {'sig' if o['significant'] else 'flat'}\"><div class=\"fh\">{head}</div>"
+    return (f"<div class=\"finding {'sig' if o['significant'] else 'flat'}\"><div class=\"in\"><div class=\"fh\">{head}</div>"
             f"<div class=\"fv\">{_pts(delta, t)} → <b>{verdict}</b> <small>({o['n']} {t['with_n']})</small>"
-            f"{' · ' + ' · '.join(cost) if cost else ''}</div>{rows}</div>")
+            f"{' · ' + ' · '.join(cost) if cost else ''}</div>{rows}</div></div>")
 
 
 def matters(analysis: dict, runs_by_name: dict, t: dict, catname: dict) -> str:
@@ -413,7 +416,7 @@ def matters(analysis: dict, runs_by_name: dict, t: dict, catname: dict) -> str:
             body += (f'<tr><td class="model">{v}</td><td class="num">{r["size_gib"] or "—"}</td>'
                      f'<td class="num">{r["speed"] or "—"}</td><td class="num">{r["median_s"] or "—"}</td>'
                      f'<td class="num">{r["tokens"] or "—"}</td><td class="num strong">{r["score"]:.0%}</td>'
-                     f'<td class="num">{_pts(r["vs_best"], t) if r["vs_best"] else "★"}</td>'
+                     f'<td class="num">{_pts(r["vs_best"], t) if r["vs_best"] else '<span class="star">✦</span>'}</td>'
                      + "".join(heat_cell(r["categories"].get(c)) for c in cats) + "</tr>")
         parts.append(f'<h3>{e(fam["family"])}</h3><div class="scroll"><table class="board heatmap">{head}{body}'
                      f'</table></div>')
@@ -441,60 +444,113 @@ def matters(analysis: dict, runs_by_name: dict, t: dict, catname: dict) -> str:
 
 
 CSS = """
-:root{color-scheme:light;--bg:#fbfaf8;--surface:#ffffff;--ink:#191919;--ink2:#666;--line:#e6e3de;--accent:#b45309;
---series:#257de0;--muted:#b9b5ae;--ok:#0a7d2c;--ko:#c03a2b;--okbg:#e7f4ea;--kobg:#fbeae7;--midbg:#fdf3d8;--tag:#f2a600}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){color-scheme:dark;--bg:#121212;--surface:#1b1b1b;
---ink:#efefef;--ink2:#9c9c9c;--line:#2e2e2e;--accent:#f59e0b;--series:#338ced;--muted:#5a5a5a;--ok:#4cc46a;--ko:#ff7b6b;
---okbg:#16301d;--kobg:#3a1c18;--midbg:#3a3116}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121212;--surface:#1b1b1b;--ink:#efefef;--ink2:#9c9c9c;--line:#2e2e2e;
---accent:#f59e0b;--series:#338ced;--muted:#5a5a5a;--ok:#4cc46a;--ko:#ff7b6b;--okbg:#16301d;--kobg:#3a1c18;--midbg:#3a3116}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,
-"Segoe UI",Roboto,sans-serif}main{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);
-padding-bottom:16px;margin-bottom:24px}h1{font:600 28px/1.2 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.01em}
-h1 span{color:var(--accent)}h2{font:600 19px/1.3 system-ui,sans-serif;margin:36px 0 12px}h3{font-size:15px;margin:24px 0 8px;color:var(--ink2)}
-.meta{color:var(--ink2);font-size:13px}.machine{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
-.card .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
-.card .v{font:600 17px/1.3 system-ui;margin:6px 0}.card .w{font-size:13px;color:var(--ink2)}
-.card.first{border-color:var(--accent)}.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;white-space:nowrap}
-th{font-weight:600;color:var(--ink2);font-size:12px;background:var(--surface)}th small{display:block;font-weight:400}
-th.sort{cursor:pointer}th.sort:hover{color:var(--ink)}td.num{text-align:right;font-variant-numeric:tabular-nums}
-td.strong{font-weight:650}td.model{max-width:360px;overflow:hidden;text-overflow:ellipsis}
-.tag{font-size:11px;border:1px solid var(--tag);border-radius:4px;padding:0 4px;color:var(--ink2)}
-.ci{position:relative;width:120px;height:14px}.ci::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line)}
-.ci .rng{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--series);opacity:.25}
-.ci .pt{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--series);box-shadow:0 0 0 2px var(--surface)}
-.heatmap td.heat{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface)}
-td.na{color:var(--muted);text-align:center}.matrix td{text-align:center;padding:4px 6px}
-.matrix td.mid{color:var(--ink);background:var(--midbg)}.matrix td.ok{color:var(--ok);background:var(--okbg)}.matrix td.ko{color:var(--ko);background:var(--kobg)}
-.matrix td.qid{text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:12px}
-th.rot{height:150px;vertical-align:bottom}th.rot div{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px}
-details summary{cursor:pointer;font-weight:600;margin:24px 0 8px}
-.chart{width:100%;max-width:820px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
-.chart .grid{stroke:var(--line);stroke-width:1}.chart .tick{fill:var(--ink2);font-size:11px}
-.chart .front{fill:none;stroke:var(--series);stroke-width:2;opacity:.35;stroke-linejoin:round}
-.chart .dot{fill:var(--muted);stroke:var(--surface);stroke-width:2}.chart .on .dot{fill:var(--series)}
-.chart .hit{fill:transparent}.chart .pt:hover .dot{r:7}.chart .lbl{fill:var(--ink);font-size:11.5px}
-.sub{color:var(--ink2);font-size:13px;margin:-6px 0 10px}.method li{margin:6px 0;color:var(--ink2)}.method b{color:var(--ink)}
-button.theme{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
-footer{margin-top:40px;color:var(--ink2);font-size:12px}
-.finding{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:10px;
-padding:12px 14px;margin:10px 0}.finding.sig{border-left-color:var(--accent)}.finding .fh{margin-bottom:4px}
-.finding .fv{font-size:14px}.finding .cats{font-size:13px;color:var(--ink2);margin-top:4px}
-.finding .cats{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
-.finding .cats span{min-width:170px;color:var(--ink);font-weight:600}
-.finding .cats i{font-style:normal;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
-.rng{color:var(--ink2);font-size:12px}small{color:var(--ink2)}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/BarlowCondensed-Bold.ttf) format("truetype")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(fonts/BarlowCondensed-SemiBold.ttf) format("truetype")}
+@font-face{font-family:"IBM Plex Mono";font-weight:500;src:url(fonts/IBMPlexMono-Medium.ttf) format("truetype")}
+:root{color-scheme:dark;--abyss:#0B111B;--surface:#0E1622;--hi:#142032;--grid:#18263A;--stroke:#2A4058;--edge:#3B5878;
+--cyan:#00D6E8;--ice:#F3F6FA;--muted:#8A99AB;--gold:#F5B544;--cut:14px;
+--display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--body:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ice);font:15px/1.55 var(--body);background-color:var(--abyss);
+background-image:linear-gradient(rgba(0,214,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,214,232,.05) 1px,transparent 1px),
+linear-gradient(rgba(24,38,58,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(24,38,58,.55) 1px,transparent 1px);
+background-size:288px 288px,288px 288px,72px 72px,72px 72px;background-attachment:fixed}
+main{max-width:1200px;margin:0 auto;padding:48px 32px 72px}
+/* header */
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-bottom:20px;
+margin-bottom:8px;border-bottom:1px solid var(--stroke);position:relative}
+header::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--cyan);
+box-shadow:0 0 10px rgba(0,214,232,.55)}
+.hud{font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px}
+.hud b{color:var(--gold);font-weight:500}
+h1{font:700 52px/0.95 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0}
+h1 span{color:var(--gold);text-shadow:0 0 18px rgba(245,181,68,.25)}
+.meta{font:500 11.5px/1.6 var(--mono);color:var(--muted);text-align:right;letter-spacing:.06em}
+.machine{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{font:500 12px/1 var(--mono);color:var(--ice);background:var(--surface);border:1px solid var(--stroke);padding:7px 10px;
+clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+/* headings: a short cyan rule above, like the channel's module titles */
+h2{font:700 27px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:56px 0 14px;position:relative;
+padding-top:14px}
+h2::before{content:"";position:absolute;left:0;top:0;width:36px;height:2px;background:var(--cyan);
+box-shadow:0 0 8px rgba(0,214,232,.5)}
+h3{font:600 18px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:30px 0 10px}
+.sub{color:var(--muted);font-size:13.5px;margin:-4px 0 14px;max-width:820px}
+/* cut-corner panels: steel outline, light only on the top-left cut and the tab */
+.card,.finding,.scroll,.chart-wrap{position:relative;padding:1px;
+background:linear-gradient(135deg,var(--cyan) 0,var(--cyan) calc(var(--cut) + 1px),var(--stroke) calc(var(--cut) + 14px));
+clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.card>.in,.finding>.in,.chart-wrap>.in{background:linear-gradient(var(--hi),var(--surface) 72px);height:100%;
+clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+.card::after,.finding::after{content:"";position:absolute;top:0;left:calc(var(--cut) + 10px);width:44px;height:3px;
+background:var(--cyan);box-shadow:0 0 10px rgba(0,214,232,.6)}
+.scroll{overflow-x:auto;margin-bottom:6px}
+.scroll>table{clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+/* recommendations */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card>.in{padding:20px 22px 22px}
+.card .k{font:500 11.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.card .v{font:700 25px/1.1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:12px 0 8px}
+.card .w{font-size:13.5px;color:var(--muted)}
+.card.first{background:linear-gradient(135deg,var(--gold) 0,var(--gold) calc(var(--cut) + 1px),var(--stroke) calc(var(--cut) + 14px))}
+.card.first::after{background:var(--gold);box-shadow:0 0 10px rgba(245,181,68,.55)}
+.card.first .k{color:var(--gold)}
+/* tables */
+table{border-collapse:collapse;width:100%;background:var(--surface)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--grid);text-align:left;font-size:13.5px;white-space:nowrap}
+th{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--hi)}
+th small{display:block;letter-spacing:.04em;text-transform:none;opacity:.8}
+th.sort{cursor:pointer}th.sort:hover{color:var(--cyan)}
+tr:last-child td{border-bottom:0}tr:hover td{background:rgba(0,214,232,.035)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}td.strong{font-weight:650}
+td.model{max-width:380px;overflow:hidden;text-overflow:ellipsis}
+.tag{font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+border:1px solid var(--edge);padding:3px 6px;margin-left:6px;vertical-align:2px}
+.star{color:var(--gold);text-shadow:0 0 8px rgba(245,181,68,.5)}
+/* confidence range */
+.ci{position:relative;width:130px;height:14px}
+.ci::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--stroke)}
+.ci .rng{position:absolute;top:4px;height:6px;background:var(--cyan);opacity:.28}
+.ci .pt{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;background:var(--cyan);transform:rotate(45deg);
+box-shadow:0 0 6px rgba(0,214,232,.7)}
+/* heat map + question matrix */
+.heatmap td.heat{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--surface);font-weight:600}
+td.na{color:var(--edge);text-align:center}
+.matrix td{text-align:center;padding:4px 7px;font-family:var(--mono);font-size:12px}
+.matrix td.ok{color:var(--cyan);background:rgba(0,214,232,.10)}
+.matrix td.ko{color:var(--muted);background:rgba(138,153,171,.06)}
+.matrix td.mid{color:var(--ice);background:rgba(0,214,232,.04)}
+.matrix td.qid{text-align:left;color:var(--muted)}
+th.rot{height:160px;vertical-align:bottom}th.rot div{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px}
+details summary{cursor:pointer;font:600 17px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em;
+color:var(--muted);margin:26px 0 10px}details summary:hover{color:var(--cyan)}
+/* chart */
+.chart-wrap{max-width:860px}.chart-wrap>.in{padding:6px}
+.chart{width:100%;display:block}
+.chart .grid{stroke:var(--grid);stroke-width:1}.chart .tick{fill:var(--muted);font:500 11px var(--mono)}
+.chart .front{fill:none;stroke:var(--cyan);stroke-width:1.5;opacity:.55;stroke-linejoin:round;stroke-dasharray:5 4}
+.chart .dot{fill:var(--edge);stroke:var(--surface);stroke-width:2}
+.chart .on .dot{fill:var(--cyan);filter:drop-shadow(0 0 4px rgba(0,214,232,.7))}
+.chart .hit{fill:transparent}.chart .pt:hover .dot{r:7}.chart .lbl{fill:var(--ice);font-size:11.5px}
+/* findings */
+.finding{margin:12px 0}.finding>.in{padding:16px 20px}
+.finding.flat{background:var(--stroke)}.finding.flat::after{background:var(--edge);box-shadow:none}
+.finding .fh{margin-bottom:6px}.finding .fh b{font:700 18px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.finding .fv{font-size:14.5px}
+.finding .cats{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px;margin-top:8px}
+.finding .cats span{min-width:170px;font:500 11px/1.8 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.finding .cats.helps span,.finding .cats.hurts span{color:var(--cyan)}
+.finding .cats i{font-style:normal;background:var(--abyss);border:1px solid var(--stroke);padding:2px 9px}
+.finding .cats.hurts i,.finding .cats.helps i{border-color:var(--edge);color:var(--ice)}
+.rng{color:var(--muted);font-size:12px}small{color:var(--muted)}
+.method li{margin:8px 0;color:var(--muted);max-width:900px}.method b{color:var(--ice)}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--stroke);font:500 11px/1.6 var(--mono);
+letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}footer .star{margin-right:8px}
+@media (max-width:640px){main{padding:28px 16px 48px}h1{font-size:38px}h2{font-size:23px}}
 """
 
 JS = """
-document.querySelector('button.theme').onclick=()=>{const r=document.documentElement;
-r.dataset.theme=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark'};
 document.querySelectorAll('table.board').forEach(tb=>{tb.querySelectorAll('th.sort').forEach(th=>{th.onclick=()=>{
 const i=[...th.parentNode.children].indexOf(th);const rows=[...tb.querySelectorAll('tr')].slice(1);const asc=th.dataset.asc!=='1';
 th.dataset.asc=asc?'1':'0';rows.sort((a,b)=>{const x=+(a.children[i].dataset.v||0),y=+(b.children[i].dataset.v||0);return asc?x-y:y-x});
@@ -517,10 +573,10 @@ def build(open_browser: bool = True, lang: str | None = None) -> Path:
             chips.append(f"{g['name']} · {g.get('vram_gib') or '?'} {t['gib']}")
         chips += [f"RAM {hw['ram']['total_gib']:.0f} {t['gib']}", hw["cpu"]["name"], hw["os"]["system"],
                   f"llama.cpp {hw['backend']['backend']}"]
-    parts = [f'<header><div><h1><span>Ignis</span> — {e(t["title"].split("—")[-1].strip())}</h1>'
+    parts = [f'<header><div><div class="hud"><b>✦</b> Ignis aurum probat</div>'
+             f'<h1><span>Ignis</span> — {e(t["title"].split("—")[-1].strip())}</h1>'
              f'<div class="machine">{"".join(f"<span class=chip>{e(c)}</span>" for c in chips)}</div></div>'
-             f'<div class="meta">{t["date"]} {datetime.now():%Y-%m-%d %H:%M} · v{__version__} '
-             f'<button class="theme" title="{t["theme"]}">◐</button></div></header>']
+             f'<div class="meta">{t["date"]} {datetime.now():%Y-%m-%d %H:%M}<br>v{__version__}</div></header>']
     if not runs:
         parts.append(f"<p>{t['none']}</p>")
     main_tiers = [("full", t["tier_full"]), ("quick", t["tier_quick"])]
@@ -531,8 +587,8 @@ def build(open_browser: bool = True, lang: str | None = None) -> Path:
         recs = recommendations([r for r in runs if r["tier"] == main_tier], t, prof)
         if recs:
             parts.append(f'<section><h2>{t["recs"]}</h2><div class="cards">' + "".join(
-                f'<div class="card{" first" if i == 0 else ""}"><div class="k">{e(c["title"])}</div>'
-                f'<div class="v">{e(label(c["run"], t))}</div><div class="w">{c["why"]}</div></div>'
+                f'<div class="card{" first" if i == 0 else ""}"><div class="in"><div class="k">{e(c["title"])}</div>'
+                f'<div class="v">{e(label(c["run"], t))}</div><div class="w">{c["why"]}</div></div></div>'
                 for i, c in enumerate(recs)) + "</div></section>")
     analysis = compare.analyse(main_tier) if main_tier else {"families": [], "routing": {}}
     parts.append(matters(analysis, {r["name"]: r for r in runs}, t, catname))
@@ -551,11 +607,16 @@ def build(open_browser: bool = True, lang: str | None = None) -> Path:
     parts.append(writing(runs, t))
     parts.append(f'<section class="method"><h2>{t["method"]}</h2><ul>'
                  + "".join(f"<li>{x}</li>" for x in t["method_body"]) + "</ul></section>")
-    parts.append(f'<footer>Ignis v{__version__} · results.json · {len(runs)} runs</footer>')
+    parts.append(f'<footer><span class="star">✦</span>Ignis v{__version__} · results.json · {len(runs)} runs</footer>')
     page = (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(t["title"])}</title>'
             f'<style>{CSS}</style></head><body><main>{"".join(parts)}</main><script>{JS}</script></body></html>')
     d = sub("report")
+    fonts = d / "fonts"
+    fonts.mkdir(exist_ok=True)
+    for f in (Path(__file__).parent / "assets" / "fonts").iterdir():
+        if not (fonts / f.name).exists():
+            shutil.copyfile(f, fonts / f.name)
     p = d / "index.html"
     p.write_text(page, encoding="utf-8")
     data = [{k: v for k, v in r.items() if k not in ("hardware", "qs")} for r in runs]
