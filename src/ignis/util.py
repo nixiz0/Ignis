@@ -1,4 +1,4 @@
-"""Shared helpers: workspace paths, the state file (what Ignis installed), HTTP, output."""
+"""Shared helpers: data and storage paths, the state file (what Ignis installed), HTTP, output."""
 
 from __future__ import annotations
 
@@ -21,16 +21,74 @@ REPO_DIR = PACKAGE_DIR.parent.parent
 USER_AGENT = f"ignis/{__version__}"
 
 
+DATA_DIR = "my-data"   # this user's folder in the repository: git ignores everything in it but its README
+BIG = ("models", "engines", "downloads")   # the folders that may live on another disk (`ignis storage`)
+CONFIG_FILE = "config.json"
+
+
 def home() -> Path:
-    """Workspace: engines, models, runs, report. Override with IGNIS_HOME (models are big: pick a roomy disk)."""
+    """This user's data: profile, machine, runs, report, the agent's notes. `my-data/` in the repository (IGNIS_HOME
+    replaces it: tests, CI). The big files may live elsewhere: see storage()."""
     env = os.environ.get("IGNIS_HOME")
-    p = Path(env).expanduser() if env else REPO_DIR / "workspace"
+    p = Path(env).expanduser() if env else REPO_DIR / DATA_DIR
+    legacy = REPO_DIR / "workspace"  # the folder's name before 0.2: keep using it rather than lose a user's history
+    if not env and legacy.is_dir() and not any((p / x).exists() for x in ("state.json", "profile.json", "runs", "notes.md")):
+        p = legacy
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
+def load_config() -> dict:
+    f = home() / CONFIG_FILE
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def save_config(cfg: dict) -> None:
+    (home() / CONFIG_FILE).write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def storage() -> Path:
+    """Where models, engines and downloads go: home() unless `ignis storage <folder>` chose another disk."""
+    s = load_config().get("storage")
+    p = Path(s).expanduser() if s else home()
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def storages() -> list[Path]:
+    """Every storage folder used so far (models downloaded before a move stay where they are and are still Ignis's)."""
+    cfg = load_config()
+    seen = []
+    for x in [str(home()), *cfg.get("storage_history", []), cfg.get("storage")]:
+        if x and Path(x).expanduser() not in seen:
+            seen.append(Path(x).expanduser())
+    return seen
+
+
+def set_storage(path: str | None) -> dict:
+    cfg = load_config()
+    if path:
+        p = Path(path).expanduser()
+        if not p.is_absolute():
+            raise SystemExit(f"storage: give a full path (e.g. D:\\ignis), not '{path}'")
+        p.mkdir(parents=True, exist_ok=True)
+        cfg["storage"] = str(p.resolve())
+    else:
+        cfg.pop("storage", None)
+    hist = cfg.setdefault("storage_history", [])
+    cur = str(storage_path(cfg))
+    if cur not in hist:
+        hist.append(cur)
+    save_config(cfg)
+    return cfg
+
+
+def storage_path(cfg: dict) -> Path:
+    return Path(cfg["storage"]).expanduser() if cfg.get("storage") else home()
+
+
 def sub(name: str) -> Path:
-    p = home() / name
+    p = (storage() if name in BIG else home()) / name
     p.mkdir(parents=True, exist_ok=True)
     return p
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ignis import hf
 from ignis.gguf import model_facts, read_metadata
-from ignis.util import download, load_state, state_tx, sub
+from ignis.util import download, load_state, state_tx, storages, sub
 
 
 def model_id(file: str) -> str:
@@ -44,11 +44,15 @@ def register_local(path: str) -> dict:
 
 
 def _inside_ignis_models(path: str) -> bool:
-    try:
-        Path(path).resolve().relative_to(sub("models").resolve())
-        return True
-    except ValueError:
-        return False
+    """True if the file is inside a models folder of Ignis (the current storage or an earlier one)."""
+    f = Path(path).resolve()
+    for root in [sub("models"), *(s / "models" for s in storages())]:
+        try:
+            f.relative_to(root.resolve())
+            return True
+        except ValueError:
+            pass
+    return False
 
 
 def _register(paths: list[str], repo: str | None, quant: str | None, downloaded: bool) -> dict:

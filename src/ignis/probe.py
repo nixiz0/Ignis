@@ -11,7 +11,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from ignis.util import gib, home, run
+from ignis.util import gib, run, storage
 
 
 def _ram() -> dict:
@@ -227,7 +227,7 @@ def recommend_backend(gpus: list[dict]) -> dict:
 
 def probe() -> dict:
     gpus = _gpus()
-    disk = shutil.disk_usage(home())
+    disk = shutil.disk_usage(storage())
     main = max(gpus, key=lambda g: g.get("vram_gib") or 0, default=None)
     ram = _ram()
     vram = (main or {}).get("vram_gib") or 0
@@ -244,7 +244,7 @@ def probe() -> dict:
                            "models, acceptable for MoE models whose experts sit in RAM)."},
         "backend": recommend_backend(gpus),
         "power_plan": _power_plan(),
-        "disk": {"workspace": str(home()), "free_gib": gib(disk.free), "total_gib": gib(disk.total)},
+        "disk": {"storage": str(storage()), "free_gib": gib(disk.free), "total_gib": gib(disk.total)},
         "python": sys.version.split()[0],
     }
 
@@ -259,5 +259,5 @@ def summary_text(p: dict) -> str:
         lines.append("GPU       : none detected")
     lines += [f"Backend   : {p['backend']['backend']} — {p['backend']['why']}",
               f"Power     : {p['power_plan']}",
-              f"Disk      : {p['disk']['free_gib']} GiB free at {p['disk']['workspace']}"]
+              f"Disk      : {p['disk']['free_gib']} GiB free at {p['disk']['storage']}"]
     return "\n".join(lines)

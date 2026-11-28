@@ -1,3 +1,7 @@
+# Your own data (profile, tests, notes, models): stays on this computer, never pushed
+my-data/*
+!my-data/.gitkeep
+!my-data/README.md
 workspace/
 .venv/
 __pycache__/

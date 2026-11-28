@@ -74,7 +74,7 @@ def findings(p: dict) -> list[dict]:
     if disk.get("free_gib", 999) < 60:
         add("disk", "high", f"Only {disk['free_gib']} GiB free where models will be stored",
             "Each model is 3-25 GiB; testing several needs room for all of them at once.",
-            "Free space, or set IGNIS_HOME to a bigger disk (an SSD: loading from a hard drive is slow).", True)
+            "Free space, or store models on a bigger disk: `ignis storage D:\\ignis` (an SSD: loading from a hard drive is slow).", True)
 
     if not p.get("gpus"):
         add("no_gpu", "info", "No GPU found",

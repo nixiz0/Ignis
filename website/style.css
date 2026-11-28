@@ -146,6 +146,15 @@ h3{font-size:22px;line-height:1.1;font-weight:700;letter-spacing:.02em}
 .steps .role{margin-top:14px;font:500 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cyan)}
 .steps .last .role{color:var(--gold)}
 
+/* memory: what carries over to the next session */
+.memory{display:flex;gap:22px;align-items:flex-start;margin-top:44px;padding:20px 24px;background:var(--surface);
+  box-shadow:inset 0 0 0 1px var(--grid),inset 2px 0 0 var(--gold);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.mem-k{flex:none;font:500 12px/1 var(--mono);letter-spacing:.1em;color:var(--gold);border:1px solid rgba(245,181,68,.45);padding:7px 9px;margin-top:2px}
+.memory p{margin:0;color:var(--muted)}.memory b{color:var(--ice)}.memory i{color:#C9D3DF}
+code{font:500 .9em var(--mono);color:var(--ice)}
+@media (max-width:760px){.memory{flex-direction:column;gap:12px}}
+
 /* report */
 .report{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center}
 .ticks{list-style:none;margin:20px 0 0;padding:0}

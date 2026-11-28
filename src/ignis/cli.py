@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from ignis.util import eprint, home, load_state, out
+from ignis.util import eprint, home, load_state, out, set_storage, storage, storages
 
 
 SAMPLING_KEYS = ("temp", "top_p", "top_k", "min_p", "presence_penalty", "repeat_penalty")
@@ -40,11 +40,87 @@ def _sampling(s: str | None) -> dict:
     return d
 
 
+def _machine_key(p: dict) -> dict:
+    """What matters for model choice, one field per fact (a driver update is not a new graphics card)."""
+    gpus = p.get("gpus") or []
+    return {"os": p["os"]["system"], "cpu": p["cpu"]["name"], "ram_gib": round(p["ram"]["total_gib"]),
+            "gpu": [g.get("name") for g in gpus], "vram_gib": [g.get("vram_gib") for g in gpus],
+            "gpu_driver": [g.get("driver") for g in gpus]}
+
+
 def cmd_probe(a):
+    """Probe, save, and compare with the previous probe. The last real change is kept (`last_change`) so a second
+    probe does not hide it: earlier speed results may no longer hold after a new GPU, more RAM or a new driver."""
+    import time
     from ignis.probe import probe, summary_text
     p = probe()
-    (home() / "probe.json").write_text(json.dumps(p, indent=2, ensure_ascii=False), encoding="utf-8")
-    out(p if a.json else summary_text(p), a.json)
+    p["probed_at"] = time.strftime("%Y-%m-%d %H:%M")
+    f = home() / "probe.json"
+    if f.exists():
+        try:
+            old = json.loads(f.read_text(encoding="utf-8"))
+            before, now = _machine_key(old), _machine_key(p)
+            last = old.get("probed_at") or time.strftime("%Y-%m-%d", time.localtime(f.stat().st_mtime))
+            changed = {k: {"before": before[k], "now": now[k]} for k in now if before[k] != now[k]}
+            p["since_last_probe"] = {"last": last, "changed": changed}
+            p["last_change"] = ({"between": [last, p["probed_at"]], "changed": changed} if changed
+                                else old.get("last_change"))
+        except Exception:
+            pass
+    f.write_text(json.dumps(p, indent=2, ensure_ascii=False), encoding="utf-8")
+    if a.json:
+        return out(p, True)
+    text = summary_text(p)
+    if p.get("last_change"):
+        lc = p["last_change"]
+        text += f"\nChanged between {lc['between'][0]} and {lc['between'][1]}: " + ", ".join(lc["changed"])
+    out(text, False)
+
+
+def cmd_storage(a):
+    if a.path or a.default:
+        set_storage(None if a.default else a.path)
+    import shutil
+    d = shutil.disk_usage(storage())
+    out({"data_folder": str(home()), "storage": str(storage()), "free_gib": round(d.free / 2**30, 1),
+         "earlier_storages": [str(s) for s in storages() if s != storage()],
+         "note": "Models, engines and downloads go to `storage`; everything else stays in `data_folder`. Files already "
+                 "downloaded stay where they are and keep working."}, True)
+
+
+def cmd_status(a):
+    """Everything an agent needs to pick up where the last session stopped, in a few lines."""
+    import shutil
+    import time
+    from ignis import bench
+    h = home()
+    rd = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    date = lambda f: time.strftime("%Y-%m-%d %H:%M", time.localtime(f.stat().st_mtime)) if f.exists() else None
+    probe_d = rd(h / "probe.json")
+    runs = bench.list_runs() if (h / "runs").exists() else []
+    notes, journal, report = h / "notes.md", h / "journal.md", h / "report" / "index.html"
+    last_session = None
+    if journal.exists():
+        heads = re.findall(r"^##\s+(\d{4}-\d{2}-\d{2}.*)$", journal.read_text(encoding="utf-8"), re.M)
+        last_session = heads[-1].strip() if heads else None
+    st = load_state()
+    first = not any([probe_d, runs, notes.exists(), (h / "profile.json").exists(), st["models"]])
+    models = [{"id": m["id"], "repo": m.get("repo"), "quant": m.get("quant"),
+               "size_gib": round((m.get("size_bytes") or 0) / 2**30, 1), "file_exists": Path(m["path"]).exists(),
+               "downloaded_by_ignis": m.get("downloaded_by_ignis", False)} for m in st["models"].values()]
+    engines = [{"id": e["id"], "backend": e.get("backend"), "file_exists": Path(e.get("server") or "").exists(),
+                "default": e["id"] == st.get("default_engine")} for e in st["engines"].values()]
+    disk = shutil.disk_usage(storage())
+    out({"first_time": first, "data_folder": str(h), "storage": str(storage()),
+         "storage_free_gib": round(disk.free / 2**30, 1),
+         "notes": str(notes) if notes.exists() else None,
+         "journal": str(journal) if journal.exists() else None, "last_session": last_session,
+         "profile": rd(h / "profile.json"),
+         "machine": ({**_machine_key(probe_d), "probed_at": probe_d.get("probed_at") or date(h / "probe.json"),
+                      "last_change": probe_d.get("last_change")} if probe_d else None),
+         "runs": runs, "interrupted_runs": [r["run"] for r in runs if r.get("interrupted")],
+         "report": str(report) if report.exists() else None, "report_built": date(report),
+         "models": models, "engines": engines, "server": st.get("server")}, True)
 
 
 def _probe_cached() -> dict:
@@ -408,8 +484,13 @@ def main(argv=None) -> int:
     p.add_argument("--categories", nargs="*")
     p.set_defaults(fn=cmd_tasks)
 
-    p = sp.add_parser("status", help="what is installed, running and benchmarked")
-    p.set_defaults(fn=lambda a: out({"home": str(home()), **load_state()}, True))
+    p = sp.add_parser("status", help="where things stand: notes, machine, runs, report, installed models")
+    p.set_defaults(fn=cmd_status)
+
+    p = sp.add_parser("storage", help="where models and engines go (another disk); shown when called without a path")
+    p.add_argument("path", nargs="?", help="a folder with room, e.g. D:\\ignis")
+    p.add_argument("--default", action="store_true", help="back to my-data/ in this folder")
+    p.set_defaults(fn=cmd_storage)
 
     a = ap.parse_args(argv)
     if sys.platform == "win32":

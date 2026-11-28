@@ -78,6 +78,6 @@ An error, a refusal, an empty answer or an answer cut off by the token budget co
 
 ## 7. Reproducibility
 
-Every run folder (`workspace/runs/<name>/`) keeps every answer, the server command, the server log, GPU samples,
+Every run folder (`my-data/runs/<name>/`) keeps every answer, the server command, the server log, GPU samples,
 the hardware probe, and a fingerprint of the question set. The report is rebuilt from those files only
 (`ignis report`), and `ignis bench rescore` re-grades saved answers after a grader fix without calling the model.

@@ -18,6 +18,9 @@ a fake model), not a real result.</sub>
 - **Answers to the real questions**: is "thinking" mode worth the wait? Does a smaller quantization lose anything
   *on your tasks*? Which setting for which task? With honest 95% ranges ("no measurable difference" when that's true).
 - **A clean finish**: the winner set up for daily use, everything else deleted (with your yes).
+- **It remembers**: your needs, your machine, every measurement and decision are kept in `my-data/` on your
+  computer. Next month, any agent picks up from there: "you tested these on Nov 28; three newer models came out,
+  shall we compare?"
 
 You talk, the agent does the work, you decide. Nothing is downloaded, installed or deleted without asking.
 
@@ -52,7 +55,7 @@ want:
 | 5. Install | the app and the approved models | — |
 | 6. Test | every configuration answers the questions; progress shown | wait |
 | 7. Report | a visual report, explained in plain words | ask questions |
-| 8. Keep | the winner ready to use; the rest deleted | approve the cleanup |
+| 8. Keep | the winner ready to use; the rest deleted; notes saved for next time | approve the cleanup |
 
 Count an hour or more for a first session, mostly downloads and tests running on their own: the agent measures your
 machine's speed and gives you an estimate before anything long starts.
@@ -99,6 +102,8 @@ Ran it on a "needs reports" machine? Please open an issue with `uv run ignis pro
 - Models and tests run **on your machine**. Ignis only connects to Hugging Face and GitHub (official llama.cpp
   releases) to download. Your conversation with the agent goes to that agent's provider: don't paste confidential
   documents into it.
+- Your notes, results and models stay in `my-data/` (models can go to another disk: `uv run ignis storage
+  D:\ignis`). Git ignores that folder: none of it is ever pushed.
 - Ignis deletes only files **it downloaded into its own folder**, after a dry run and your yes.
 - It never changes system settings, and never stops a program it did not start.
 - Model-written code runs in a temporary folder with a timeout. That is not a security sandbox: for models from
@@ -109,6 +114,7 @@ Ran it on a "needs reports" machine? Please open an issue with `uv run ignis pro
 Every step is a plain command (add `--json` for machine-readable output); `uv run ignis --help` lists them.
 
 ```bash
+uv run ignis status                                   # where things stand (notes, machine, runs, report)
 uv run ignis probe                                    # what's in the machine
 uv run ignis fit --repo unsloth/SomeModel-GGUF        # will each file fit? (no download)
 uv run ignis engine install                           # the right llama.cpp build

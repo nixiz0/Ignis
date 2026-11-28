@@ -1,5 +1,5 @@
 """Benchmark one model configuration: start the server, measure speed at rest, run the questions, grade them,
-log GPU power / VRAM, save everything in workspace/runs/<name>/. Interrupted runs resume where they stopped."""
+log GPU power / VRAM, save everything in my-data/runs/<name>/. Interrupted runs resume where they stopped."""
 
 from __future__ import annotations
 
@@ -334,7 +334,15 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
         cfg["model"] = models.get(cfg["model"])["id"]  # the full id, so a short alias resumes the same run
     settings = {"model": cfg.get("model"), "api_model": api_model, "think": cfg.get("think"),
                 "effort": cfg.get("effort"), "reasoning_budget": cfg.get("reasoning_budget"),
-                "sampling": cfg.get("sampling") or {}, "max_tokens": max_tokens, "ctx": cfg.get("ctx")}
+                "sampling": cfg.get("sampling") or {}, "max_tokens": max_tokens, "ctx": cfg.get("ctx"),
+                # resuming on another machine, engine or question bank would mix incomparable answers
+                "questions": tasks_fingerprint(ts), "gpus": _gpu_names()}
+    if not base_url:
+        from ignis import engine as _engine
+        try:
+            settings["engine"] = _engine.get(cfg.get("engine"))["id"]
+        except Exception:
+            pass
     sf = rdir / "settings.json"
     started = datetime.now().isoformat(timespec="seconds")
     if done and sf.exists():
@@ -345,9 +353,10 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
             raise RuntimeError(
                 f"run '{name}' already has answers made with other settings "
                 f"({', '.join(f'{k}: {a} -> {b}' for k, (a, b) in diff.items())}). Resuming would mix them: "
-                f"give this configuration its own --name")
+                f"give this configuration its own --name (a new machine, engine or question bank = a new run)")
     import sys
     sf.write_text(json.dumps({**settings, "command": ["ignis"] + sys.argv[1:], "tier": tier, "base_url": base_url,
+                              "questions_total": n_all,
                               "started": started}, indent=2), encoding="utf-8")
 
     prev = {}
@@ -520,6 +529,24 @@ def short(s: dict) -> dict:
             **({"warnings": s["warnings"]} if s.get("warnings") else {})}
 
 
+def _gpu_names() -> list[str]:
+    if os.environ.get("IGNIS_NO_GPU_MONITOR"):
+        return []
+    try:
+        from ignis.probe import _gpus
+        return sorted(g.get("name") or "?" for g in _gpus())
+    except Exception:
+        return []
+
+
+def resume_command(command: list[str] | None) -> str | None:
+    """The saved command, ready to paste (`uv run ignis …`)."""
+    if not command:
+        return None
+    import subprocess
+    return "uv run " + subprocess.list2cmdline(command)
+
+
 def list_runs() -> list[dict]:
     """Every run, including interrupted ones (no summary yet): those show how far they got and the command that
     resumes them (same command, same --name)."""
@@ -532,8 +559,10 @@ def list_runs() -> list[dict]:
             elif (d / "answers.jsonl").exists():
                 st = json.loads((d / "settings.json").read_text(encoding="utf-8")) if (d / "settings.json").exists() else {}
                 n = sum(1 for l in (d / "answers.jsonl").read_text(encoding="utf-8").splitlines() if l.strip())
+                total = st.get("questions_total")
                 out.append({"run": d.name, "complete": False, "interrupted": True, "answers_saved": n,
-                            "command": st.get("command"), "started": st.get("started")})
+                            "questions": total, "tier": st.get("tier"), "started": st.get("started"),
+                            "gpus": st.get("gpus"), "resume": resume_command(st.get("command"))})
         except Exception as e:
             out.append({"run": d.name, "error": repr(e)})
     return out

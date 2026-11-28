@@ -1,4 +1,4 @@
-"""The report: one self-contained HTML page built deterministically from workspace/runs/*/ (same runs in, same
+"""The report: one self-contained HTML page built deterministically from my-data/runs/*/ (same runs in, same
 page out). No LLM writes any number here; the agent explains the page afterwards."""
 
 from __future__ import annotations

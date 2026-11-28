@@ -189,6 +189,61 @@ class Safety(unittest.TestCase):
             server.stop()
         self.assertFalse(any("taskkill" in str(c.args) for c in run.call_args_list))
 
+    def test_storage_on_another_disk(self):
+        """Big files move with `ignis storage`; the user's data stays home; earlier downloads stay Ignis's."""
+        from pathlib import Path
+        from ignis import models
+        from ignis.util import home, set_storage, sub
+        big1, big2 = Path(self.tmp.name) / "D1", Path(self.tmp.name) / "D2"
+        with self.assertRaises(SystemExit):
+            set_storage("relative/folder")
+        set_storage(str(big1))
+        self.assertEqual(sub("models").resolve(), (big1 / "models").resolve())
+        self.assertEqual(sub("runs").resolve(), (home() / "runs").resolve())
+        f = sub("models") / "pub__repo" / "M-Q4_K_M.gguf"
+        f.parent.mkdir(parents=True)
+        f.write_bytes(b"x")
+        with mock.patch.object(models, "read_metadata", return_value={}), \
+                mock.patch.object(models, "model_facts", return_value={}):
+            m = models._register([str(f)], repo="pub/repo", quant="Q4_K_M", downloaded=True)
+        self.assertTrue(m["downloaded_by_ignis"])
+        set_storage(str(big2))
+        self.assertEqual(models.cleanup(keep=[])["delete"], [m["id"]])
+        set_storage(None)
+        self.assertEqual(sub("models").resolve(), (home() / "models").resolve())
+
+    def test_status_and_machine_changes(self):
+        import argparse
+        import contextlib
+        import io
+        import json
+        from ignis import cli
+        from ignis.util import home
+
+        def run(fn, **kw):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                fn(argparse.Namespace(json=True, **kw))
+            return json.loads(buf.getvalue())
+
+        self.assertTrue(run(cli.cmd_status)["first_time"])
+        machine = lambda gpu: {"os": {"system": "Windows", "release": "11"}, "cpu": {"name": "CPU"},
+                               "ram": {"total_gib": 31.9}, "gpus": [{"name": gpu, "vram_gib": 12.0, "driver": "1"}]}
+        (home() / "probe.json").write_text(json.dumps(machine("RTX 3060")), encoding="utf-8")
+        with mock.patch("ignis.probe.probe", return_value=machine("RTX 5070")):
+            p = run(cli.cmd_probe)
+        self.assertEqual(list(p["since_last_probe"]["changed"]), ["gpu"])  # same memory and driver: not listed
+        with mock.patch("ignis.probe.probe", return_value=machine("RTX 5070")):
+            p2 = run(cli.cmd_probe)
+        self.assertEqual(p2["since_last_probe"]["changed"], {})
+        self.assertEqual(p2["last_change"]["changed"]["gpu"]["before"], ["RTX 3060"])  # a 2nd probe keeps it
+        (home() / "notes.md").write_text("# Ignis notes\n", encoding="utf-8")
+        st = run(cli.cmd_status)
+        self.assertFalse(st["first_time"])
+        self.assertTrue(st["notes"].endswith("notes.md"))
+        self.assertEqual(st["machine"]["gpu"], ["RTX 5070"])
+        self.assertEqual(st["machine"]["last_change"]["changed"]["gpu"]["now"], ["RTX 5070"])
+
 
 if __name__ == "__main__":
     unittest.main()

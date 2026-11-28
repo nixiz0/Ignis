@@ -41,7 +41,8 @@ Ran Ignis on an AMD GPU, an Apple Silicon Mac, a Linux server, a laptop iGPU? Op
 ## Code style
 
 Small, readable functions; standard library only; every command offers `--json`. Things a program can measure are
-done by the CLI; judgment calls (which models to try, how to explain) belong in `AGENTS.md`.
+done by the CLI; judgment calls (which models to try, how to explain) belong in `AGENTS.md`. User data lives in
+`my-data/` (git-ignored); tests use a temporary `IGNIS_HOME` instead.
 
 ## Website
 

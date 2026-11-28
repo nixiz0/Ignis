@@ -31,38 +31,81 @@ candidates, explain results. Never replace a measurement by a guess.
    `compare` compute it). Per category there are only a few questions: say when a conclusion is not solid.
 8. Run commands from the repository root as `uv run ignis …`; add `--json` (it goes **before** the command:
    `uv run ignis --json fit …`) whenever you read the output. Read paths from the JSON output (report, runs, judge
-   files), never assume `./workspace`.
+   files), never assume a path.
 9. **Privacy, if asked**: models and tests run on this machine; Ignis only contacts huggingface.co and github.com
    to download. But this conversation with you goes to your AI provider: the user should not paste or open
    confidential documents here; they test their own documents themselves, in their app, after setup. In Ollama,
    they should pick the local model you installed, not entries marked "cloud" (those run online).
+10. **Remember for next time** in `my-data/` (below): the user explains their needs once, and every later session,
+    with any agent, starts from what was measured and decided.
+
+## Memory: `my-data/` (this user's folder; git ignores it, nothing is pushed)
+Ignis writes its files there (`profile.json`, `probe.json`, `runs/`, `report/`, `state.json`, `config.json`;
+`uv run ignis --json status` sums them up, and its `data_folder` is the real path: an older install may still use
+`workspace/`). **You** keep two files next to them; content in the user's language, headings exactly as below
+(other agents look for them):
+- **`my-data/notes.md` — what is true now.** Rewrite the section that changed; keep it under ~60 lines:
+  ```
+  # Ignis notes                                  (updated YYYY-MM-DD)
+  ## User      language · level (beginner / at ease) · how they like explanations · time they usually have
+  ## Needs     their words · categories that matter (profile weights) · text length → context · quality or speed
+  ## Machine   one line from probe (date) · speed-ups done / refused (date) · storage folder · free disk (date)
+  ## Setup     app (and why) · kept models: name, quant, context, thinking, sampling · how they start it ·
+              everything you installed, pulled or created (Ollama / LM Studio entries too), for a later cleanup
+  ## Results   current recommendation and why: score, speed, run names, report date · ties and weak spots
+  ## Next      interrupted runs (their `resume` command) · ideas to test · what to check next time
+  ```
+- **`my-data/journal.md` — history.** One entry per session (`## YYYY-MM-DD — <topic>`, 3–6 lines: done,
+  decided, measured with run names, next). Start today's entry at the first save point and complete it at each
+  later one (the user may close the terminal without warning). Never rewrite earlier entries.
+
+Write **facts and decisions**, not the conversation: numbers only from Ignis outputs, with their run or date. Never
+write secrets (tokens, passwords), the contents of their documents or emails, other people's names or details, or
+anything the user asks you not to keep: every agent that reads these files sends them to its AI provider. Save as
+you go: at the end of steps 1, 2, 4, 5, 7 and 8 and when a run is interrupted, so a session that stops suddenly
+loses nothing. Plain Markdown, no private shorthand. The user may read, edit or delete these files; if they ask what
+you keep about them, show `notes.md`.
 
 ## The journey (in order; skip what does not apply)
 
-### 0. Setup (silent if it works)
-- **Returning user?** First find their data: ask whether models were stored on another disk, check the
-  `IGNIS_HOME` variable, and set it before anything else. Then `uv run ignis --json status`, `bench list` (it also
-  shows **interrupted** runs with the command that resumes them), `<home>/profile.json`, the report's
-  `results.json`, and `ollama list` / `lms ls` for app users. Summarise (models kept, last report date).
-  - An interrupted run → step 6: rerun its saved command (same `--name`).
-  - "Are there newer models?" → offer `git pull` (new questions and fixes) and a newer engine or app, then step 3.
-    For a fair comparison re-test the kept model too, under a new `--name`: only runs with the same questions
-    version and the same app version are comparable (or start a fresh `IGNIS_HOME`).
-  - Needs unchanged → skip the interview.
+### 0. Setup and memory (silent if it works)
+- **First, `uv run ignis --json status`.** `first_time: true` → a new user: setup below, then step 1 (if they say
+  they used Ignis before, ask where: an `IGNIS_HOME` variable or a copy of the folder elsewhere).
+- **Returning user** (`first_time: false`), before you say anything: read the `notes` file and the last entries of
+  the `journal` file at the paths `status` gives (none, from an older install: rebuild a short `notes.md` from
+  `status`, `profile.json` and the report's `results.json`), and run `uv run ignis --json probe` (a few seconds) to
+  see whether the machine changed. For Ollama / LM Studio users also `ollama list` / `lms ls`. Then **open
+  proactively** in 3–5 lines: last session (`last_session`, the date of the last journal entry), their machine and
+  what changed, their app and kept model with its measured score and speed, what was left open; and offer what
+  fits, for example:
+  - resume an **interrupted run** (`status` → `interrupted_runs`; each run gives its `resume` command): step 6. Only
+    on the same machine, engine and questions: Ignis refuses otherwise, and then it is a new run under a new
+    `--name`. Finish or drop interrupted runs before a `git pull`;
+  - **newer models** since the last research date: offer `git pull` (new questions, fixes) and a newer engine or
+    app, then step 3. Re-test the kept model too, under a new `--name`: only runs with the same questions version
+    and app version are comparable;
+  - **the machine changed** (`probe` → `last_change`: `gpu`, `vram_gib`, `ram_gib`, or only `gpu_driver`; a
+    driver update is not a new card): update Notes → **Machine**; earlier speeds no longer hold: offer a re-test;
+    then `optimize` for new speed-ups;
+  - a kept model whose file is gone (`status` → `models`, `file_exists: false`): say so, offer to download it again;
+  - **changed needs** (new use, longer documents, another app): step 1, starting from the notes;
+  - **daily-use help**: context length, thinking on/off per task (the routing table), a launcher, documents.
+  Don't ask again what the notes answer; confirm it instead ("Still mostly emails and code?").
 - `uv --version`; if missing, ask, then install uv (https://docs.astral.sh/uv/; it also fetches Python), or use
   `python -m ignis` with Python ≥ 3.11 after `pip install -e .`.
 - `uv run ignis selftest` must report all questions OK.
-- **Where models go** (they are big): default `./workspace` in this repo. Another disk → `IGNIS_HOME`, e.g.
-  `D:\ignis`. Your shell does not keep variables between commands: prefix **every** call
-  (bash: `IGNIS_HOME='D:\ignis' uv run ignis …`; PowerShell: `$env:IGNIS_HOME='D:\ignis'; uv run ignis …`), or,
-  with the user's yes, make it permanent (`setx IGNIS_HOME D:\ignis`, then restart the agent; undo:
-  `reg delete HKCU\Environment /v IGNIS_HOME /f`).
+- **Where models go** (llama.cpp; Ollama and LM Studio keep their own folders): by default `my-data/` in this
+  folder. When the plan's size is known (step 4) and the disk is short, offer another disk; with the user's yes:
+  `uv run ignis --json storage "D:\ignis"` (quote the path). Models, engines and downloads go there from now on
+  (remembered in `config.json`; nothing to set in the shell); files already downloaded stay where they are and keep
+  working. Their notes and results always stay in `my-data/`.
 - **Network**: Ignis needs internet. A sandboxed agent (Codex…) must be allowed network access: ask the user. If
   uv cannot write its cache in a sandbox, set `UV_CACHE_DIR=.uv-cache`.
   Behind a company proxy: set `HTTPS_PROXY` (and `UV_NATIVE_TLS=1` if uv fails on certificates); check that
   company policy allows downloading executables.
 - Long commands (downloads, benchmarks): run them in the background with output to a log file, and read the log to
-  report progress (bash: `… > run.json 2> run.log &`; PowerShell: `Start-Process` with `-RedirectStandardError`).
+  report progress; keep those logs in `my-data/logs/` (bash: `… > my-data/logs/run.json 2> my-data/logs/run.log &`;
+  PowerShell: `Start-Process` with `-RedirectStandardError`).
 
 ### 1. Welcome and needs (short: two messages at most)
 First message: introduce yourself in two sentences; set expectations in one (a local model is private and free to
@@ -91,7 +134,7 @@ Second message, only if needed: the app table. Details:
   real wall time including downloads up front; or install the safe model now and test later.
 
 Record it: `uv run ignis --json profile --lang <en|fr> --weights "<all 11 categories>" --notes "<their words>"`
-(add `--keep <n>` in step 8).
+(add `--keep <n>` in step 8). Then write the **User** and **Needs** sections of `my-data/notes.md`.
 List every category (`uv run ignis tasks` names them); an unlisted category counts as 1, not 0. Map needs to
 categories: emails / letters → instructions, writing, multilingual · documents → summary, extraction, long_context ·
 agents → tools, instructions · code → code, tools · SQL / spreadsheets → data · study / maths → reasoning,
@@ -109,6 +152,8 @@ graded by you with `judge`; shown apart from the tiers).
   build that fits (llama.cpp users only).
 - `uv run ignis --json optimize`: findings by importance; for each: what, why it matters for AI speed, how to do
   it (and how to undo it); ask. Skip "info" items unless relevant. Laptop → plugged in during tests.
+- Notes → **Machine**: the one-line summary with the date, and each speed-up done or refused (with the date: don't
+  offer a refused one again unless something changed).
 - Special machines:
   - **Integrated graphics only** (Intel UHD/Iris/Arc iGPU, AMD APU): speed depends on RAM speed; prefer small
     models or MoE models with few active parameters; for llama.cpp compare `engine install --backend cpu` and
@@ -150,15 +195,20 @@ A short table: model · why · quantization · size · fit verdict · thinking o
 configurations (fewer if time is short); the same model twice (two quants, or thinking on vs off) is the most
 useful comparison. Include a small fast model as a baseline (their current model counts as one).
 - **Disk**: total download + the engine (~1 GB) or the app's own install; keep ≥ 10 GB free on the system drive
-  afterwards. Ollama stores its models on the system drive (`~/.ollama/models`) whatever `IGNIS_HOME` says; moving
+  afterwards. Ollama stores its models on the system drive (`~/.ollama/models`) whatever `ignis storage` says; moving
   them means the `OLLAMA_MODELS` variable, a system setting (rule 3) that also hides models already there. Not
-  enough space → test one model at a time (download, test, delete with `cleanup` or `ollama rm`, next) and say so.
+  enough space → for llama.cpp, another disk (`ignis storage`, step 0); otherwise test one model at a time
+  (download, test, delete with `cleanup` or `ollama rm`, next) and say so.
 - **Time**: download time at their connection speed (ask it, or say "at ~100 Mbit/s"); test time is estimated in
   step 6 from a measured speed. Before that, give a range and say it is a rough guess (CPU and integrated graphics
   are many times slower than a gaming GPU; thinking on is ~5–10× slower than off).
-- **Wait for the user's approval** (they may add or remove models).
+- **Wait for the user's approval** (they may add or remove models). Notes → **Next**: the approved plan (models,
+  quants, settings, run names), so another session can carry it on.
 
 ### 5. Install (on the app chosen in step 1)
+As you go, add to Notes → **Setup** each thing installed, pulled or created (engine, models, Ollama / LM Studio
+entries): a later session needs that list to set up or clean up.
+
 **llama.cpp**
 - Engine: `uv run ignis --json engine install` (the right official build for this machine), or `engine register
   <folder containing llama-server>` for their own build (e.g. `D:\llm\llama.cpp\build\bin\Release`). A brand-new
@@ -224,8 +274,8 @@ uv run ignis --json bench run --base-url http://127.0.0.1:11434 --api-model <nam
   `--name` (e.g. `…-2027-01`).
 - **Interrupting** ("I need to shut down"): stop the background job you started (its process), then
   `uv run ignis serve stop` (llama.cpp) or `ollama stop <name>` / `lms unload <name>`; answers so far are saved.
-  Next time (even a new session): `bench list` shows the interrupted run and its command; rerun it with the same
-  `IGNIS_HOME`, and it continues where it stopped.
+  Put it under **Next** in the notes. Next time (any session, any agent): `status` lists it in `interrupted_runs`
+  with its `resume` command (`uv run ignis …`); run that, and it continues where it stopped.
 - Then the **full** tier (`--tier full`) for the 2–3 best if time allows; `--repeat 2..3` for finalists or studies.
 - Writing quality (full tier, or the targeted writing run of step 1): `uv run ignis --json judge export`, grade
   each anonymized answer in the `blind.json` it points to, 1–5 against its rubric, **without opening key.json**,
@@ -250,7 +300,8 @@ questions are kept apart and never compared), same sampling for a given mode:
 recommendation and **why** (score, speed, size, the categories that matter to *them*), trade-offs ("B is 2× faster
 and only 4 points behind: for chat I'd take B"), statistical ties, cut-off answers, weak spots, thinking and
 quantization effects for their tasks (routing table: "thinking for code, off for emails"), and what was not
-measured (step 1). Answer follow-up questions from `results.json` next to the report.
+measured (step 1). Answer follow-up questions from `results.json` next to the report. Notes → **Results**: the
+recommendation, its score, speed and run names, the report date, ties and weak spots.
 
 ### 8. Keep, set up, clean up
 - Ask which models to keep (suggest the winner + the fast alternative; `profile --keep <n>`). Context for daily use
@@ -271,16 +322,18 @@ measured (step 1). Answer follow-up questions from `results.json` next to the re
     for contracts, if it fits the context).
 - **Cleanup**: `uv run ignis --json cleanup --keep <id1>,<id2>` is a **dry run**: show `files_to_delete` (paths)
   and the space freed, get a clear yes, then `--apply`. Only files Ignis downloaded into its own folder are ever
-  deleted. Ollama / LM Studio: list what **you** pulled or created this session (the `hf.co/…` download and its
-  `-ctx…` variant), get a yes, then `ollama rm <name>` each (LM Studio: delete in the app). Stop any `ollama serve`
+  deleted. Ollama / LM Studio: list what Ignis sessions pulled or created (notes → **Setup**: the `hf.co/…`
+  download and its `-ctx…` variant), get a yes, then `ollama rm <name>` each (LM Studio: delete in the app). Stop any `ollama serve`
   you started.
-- "Delete everything except one": the kept model and its app stay; delete the other models (above), the report if
-  they don't want it, and the Ignis folder itself only if nothing they keep lives there. With llama.cpp the engine,
-  kept model and launcher live in the Ignis folder (or `IGNIS_HOME`): deleting it deletes them. With Ollama /
-  LM Studio the kept model lives in the app; the `hf.co/…` download behind the kept `-ctx` variant can be removed
-  with `ollama rm` (the variant keeps the shared data).
+- "Delete everything except one": the kept model and its app stay; delete the other models (above). Keep
+  `my-data/` (notes, results, report: small, and the next session starts from them) unless they ask to forget
+  everything. With llama.cpp the engine and kept model live in the storage folder (`status` → `storage`): never
+  delete it while they use that model. With Ollama / LM Studio the kept model lives in the app; the `hf.co/…`
+  download behind the kept `-ctx` variant can be removed with `ollama rm` (the variant keeps the shared data).
+- Notes → **Setup** (app, kept models with their settings, how to start them, launcher path) and **Next** (what to
+  check next time); complete today's journal entry.
 - Finish with a short summary: what is installed, how to start it, where the report is, and when to come back
-  (new models come out monthly; `status` and the report keep the history).
+  (new models come out monthly). Tell them the next session picks up from `my-data/`, with any agent.
 
 ## Troubleshooting
 - Server exits at start: read the log tail in the error; usually not enough memory → lower `--ctx`, a smaller quant,
