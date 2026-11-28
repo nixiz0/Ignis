@@ -121,9 +121,15 @@ def cmd_serve(a):
         server.stop()
         out({"running": False}, True)
     elif a.serve_cmd == "ollama":
+        if not (a.model or a.from_model):
+            raise SystemExit("give --model (a GGUF Ignis knows) or --from (an Ollama model)")
+        import re
         cfg = _config_from_args(a)
-        p = server.ollama_modelfile(cfg, Path(a.output) if a.output else home() / f"Modelfile-{a.model}")
-        out({"modelfile": str(p), "next": f'ollama create {a.model} -f "{p}"'}, True)
+        # hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M -> qwen3-8b-q4_k_m-ctx16384
+        base = re.sub(r"-gguf", "", (a.model or a.from_model).split("/")[-1].lower())
+        name = a.name or re.sub(r"[^a-z0-9._-]+", "-", base).strip("-") + f"-ctx{a.ctx}"
+        p = server.ollama_modelfile(cfg, Path(a.output) if a.output else home() / f"Modelfile-{name}", a.from_model)
+        out({"modelfile": str(p), "ollama_name": name, "next": f'ollama create {name} -f "{p}"'}, True)
     elif a.serve_cmd == "launcher":
         cfg = _config_from_args(a)
         p = server.launcher(cfg, Path(a.output) if a.output else home() / f"start-{a.model}")
@@ -295,8 +301,11 @@ def main(argv=None) -> int:
     x = ss.add_parser("launcher")
     _add_server_args(x)
     x.add_argument("--output")
-    x = ss.add_parser("ollama", help="write an Ollama Modelfile for a kept model")
-    _add_server_args(x)
+    x = ss.add_parser("ollama", help="write an Ollama Modelfile (context length + card sampling)")
+    _add_server_args(x, model_required=False)
+    x.add_argument("--from", dest="from_model",
+                   help="an Ollama model instead of --model (e.g. qwen3:8b or hf.co/<repo>:<quant>)")
+    x.add_argument("--name", help="name for `ollama create` (default: derived from the model and context)")
     x.add_argument("--output")
     ss.add_parser("stop")
     ss.add_parser("status")

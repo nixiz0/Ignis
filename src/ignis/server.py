@@ -145,13 +145,13 @@ def launcher(cfg: dict, path: Path) -> Path:
     return path
 
 
-def ollama_modelfile(cfg: dict, path: Path) -> Path:
-    """Modelfile so the kept GGUF can be used from Ollama: `ollama create <name> -f <path>`.
-    Ollama reads the chat template from the GGUF itself."""
-    m = models.get(cfg["model"])
+def ollama_modelfile(cfg: dict, path: Path, base: str | None = None) -> Path:
+    """Modelfile for Ollama: `ollama create <name> -f <path>`. From a GGUF Ignis knows (Ollama copies it and reads
+    the chat template from it), or from an Ollama model (`base`: qwen3:8b, hf.co/<repo>:<quant>…), which only adds
+    the context length and the card's sampling on top (no copy). Without num_ctx Ollama may load a 4096 context."""
     names = {"temp": "temperature", "top_p": "top_p", "top_k": "top_k", "min_p": "min_p",
              "presence_penalty": "presence_penalty", "repeat_penalty": "repeat_penalty"}
-    lines = [f"FROM {m['path']}", f"PARAMETER num_ctx {cfg.get('ctx', 16384)}"]
+    lines = [f"FROM {base or models.get(cfg['model'])['path']}", f"PARAMETER num_ctx {cfg.get('ctx', 16384)}"]
     lines += [f"PARAMETER {names[k]} {v}" for k, v in (cfg.get("sampling") or {}).items() if k in names]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

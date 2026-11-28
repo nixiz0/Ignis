@@ -54,8 +54,12 @@ class FakeModel:
         return {"content": t["reference"], "tool_calls": []}
 
 
-def serve(mode: str = "good", **kw) -> tuple[ThreadingHTTPServer, str]:
+def serve(mode: str = "good", app: str | None = None, ctx: int = 16384, reasoning: str = "",
+          **kw) -> tuple[ThreadingHTTPServer, str]:
+    """app="ollama" answers Ollama's /api/version and /api/ps (loaded with `ctx`); `reasoning` is returned with
+    every answer (a server that ignores the thinking switch). Request bodies are kept in srv.bodies."""
     model = FakeModel(mode, **kw)
+    bodies = []
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -70,12 +74,22 @@ def serve(mode: str = "good", **kw) -> tuple[ThreadingHTTPServer, str]:
             self.wfile.write(data)
 
         def do_GET(self):
+            if app == "ollama" and self.path == "/api/version":
+                return self._send({"version": "0.0-fake"})
+            if app == "ollama" and self.path == "/api/ps":
+                return self._send({"models": [{"name": "fake-model:latest", "model": "fake-model:latest",
+                                               "size": 1000, "size_vram": 1000, "context_length": ctx}]})
+            if self.path.startswith("/api/"):
+                return self._send({"error": "not found"}, 404)
             self._send({"status": "ok"})
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            bodies.append(body)
             r = model.reply(body)
             msg = {"role": "assistant", "content": r["content"]}
+            if reasoning:
+                msg["reasoning"] = reasoning
             if r["tool_calls"]:
                 msg["tool_calls"] = r["tool_calls"]
             n = max(1, len(r["content"]) // 4)
@@ -88,5 +102,6 @@ def serve(mode: str = "good", **kw) -> tuple[ThreadingHTTPServer, str]:
                         "timings": {"predicted_per_second": model.tok_s, "prompt_per_second": model.tok_s * 20}})
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.bodies = bodies
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"

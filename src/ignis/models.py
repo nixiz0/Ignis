@@ -69,7 +69,7 @@ def get(mid: str) -> dict:
 
 def listing() -> list[dict]:
     return [{"id": m["id"], "quant": m["quant"], "size_gib": round(m["size_bytes"] / 2**30, 2),
-             "repo": m["repo"], "downloaded_by_ignis": m["downloaded_by_ignis"],
+             "repo": m["repo"], "downloaded_by_ignis": m.get("downloaded_by_ignis", False),
              "moe": m["facts"].get("moe"), "path": m["path"]} for m in load_state()["models"].values()]
 
 

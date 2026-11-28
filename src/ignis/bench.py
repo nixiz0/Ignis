@@ -11,6 +11,7 @@ import statistics
 import subprocess
 import threading
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
@@ -74,17 +75,19 @@ class Monitor(threading.Thread):
 
 # ------------------------------------------------------------------ speed ----
 
-def speed_test(client: Client, runs: int = 3) -> dict:
+def speed_test(client: Client, runs: int = 3, no_think: dict | None = None) -> dict:
     """Speed at rest, one request at a time: the number people compare between machines."""
+    no_think = no_think if no_think is not None else think_params("llama.cpp", {"think": "off"}, remote=False)
     gen, pp, ttft = [], [], []
     long_prompt = (SPEED_PROMPT + " ") * 50  # ~2,000 tokens to measure prompt reading speed
-    for _ in range(runs):
-        r = client.chat([{"role": "user", "content": SPEED_PROMPT}], max_tokens=256, temperature=0,
-                        chat_template_kwargs={"enable_thinking": False})
+    client.chat([{"role": "user", "content": "Hi"}], max_tokens=8, temperature=0, **no_think)  # load the model first
+    for i in range(runs):
+        r = client.chat([{"role": "user", "content": SPEED_PROMPT}], max_tokens=256, temperature=0, **no_think)
         if r.get("error"):
             return {"error": r["error"]}
         gen.append(r.get("gen_tok_s") or (r["completion_tokens"] / r["seconds"] if r["seconds"] else 0))
-        r2 = client.chat([{"role": "user", "content": long_prompt}], max_tokens=1, temperature=0)
+        # a different start each time, or servers that cache prompts (Ollama) would skip the reading
+        r2 = client.chat([{"role": "user", "content": f"Run {i}. {long_prompt}"}], max_tokens=1, temperature=0)
         if not r2.get("error"):
             pp.append(r2.get("prompt_tok_s") or (r2["prompt_tokens"] / r2["seconds"] if r2["seconds"] else 0))
             ttft.append(r2["seconds"])
@@ -92,6 +95,63 @@ def speed_test(client: Client, runs: int = 3) -> dict:
             "prompt_tok_s": round(statistics.median(pp), 1) if pp else None,
             "time_to_first_token_2k_prompt_s": round(statistics.median(ttft), 2) if ttft else None,
             "runs_gen_tok_s": [round(x, 1) for x in gen]}
+
+
+# ------------------------------------------------------------ server apps ----
+
+def _get_json(url: str, timeout: float = 5):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def detect_app(base_url: str) -> dict:
+    """Which app serves this URL. It decides how thinking is switched off, and is recorded with the run."""
+    root = base_url.rstrip("/").removesuffix("/v1")
+    try:
+        v = _get_json(root + "/api/version")
+        if isinstance(v, dict) and v.get("version"):
+            return {"app": "ollama", "version": v["version"]}
+    except Exception:
+        pass
+    try:
+        v = _get_json(root + "/api/v0/models")
+        if isinstance(v, dict) and isinstance(v.get("data"), list):
+            return {"app": "lmstudio"}
+    except Exception:
+        pass
+    return {"app": "openai-compatible"}
+
+
+def think_params(app: str, cfg: dict, remote: bool) -> dict:
+    """Request fields that apply the reasoning setting. Measured on Ollama: only reasoning_effort="none" turns
+    thinking off there (chat_template_kwargs and think=false are ignored by its OpenAI API)."""
+    think, effort = cfg.get("think"), cfg.get("effort")
+    if app == "ollama":
+        if think == "off":
+            return {"reasoning_effort": "none"}
+        return {"reasoning_effort": effort} if effort else {}
+    p = {}
+    if think == "off":
+        p["chat_template_kwargs"] = {"enable_thinking": False}
+    if effort and remote:  # Ignis's own llama-server gets it as a command-line flag instead
+        p["reasoning_effort"] = effort
+    return p
+
+
+def ollama_loaded(base_url: str, model: str) -> dict | None:
+    """Context length and GPU share Ollama actually used for this model (once it is loaded)."""
+    root = base_url.rstrip("/").removesuffix("/v1")
+    try:
+        ps = _get_json(root + "/api/ps").get("models", [])
+    except Exception:
+        return None
+    names = {model, f"{model}:latest"}
+    m = next((x for x in ps if x.get("name") in names or x.get("model") in names), None)
+    if not m:
+        return None
+    size, vram = m.get("size") or 0, m.get("size_vram") or 0
+    return {"context_length": m.get("context_length"), "share_on_gpu": round(vram / size, 2) if size else None,
+            "weights_gpu_mib": round(vram / 2**20), "weights_ram_mib": round((size - vram) / 2**20)}
 
 
 # -------------------------------------------------------------- answering ----
@@ -259,20 +319,26 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
         proc = server.start(cfg, log_path=rdir / "server.log")
         base_url = f"http://127.0.0.1:{cfg.get('port', 8080)}"
     client = Client(base_url, model=api_model or cfg.get("model") or "local")
+    app = detect_app(base_url) if proc is None else {"app": "llama.cpp (ignis)"}
+    if proc is None:
+        eprint(f"[{name}] server: {app['app']} {app.get('version', '')}".rstrip())
+        if cfg.get("reasoning_budget") is not None:
+            raise RuntimeError("--reasoning-budget only works with Ignis's own llama.cpp server (no --base-url)")
     extra = {}
     s = cfg.get("sampling") or {}
     for k_src, k_dst in (("temp", "temperature"), ("top_p", "top_p"), ("top_k", "top_k"), ("min_p", "min_p"),
                          ("presence_penalty", "presence_penalty")):
         if k_src in s:
             extra[k_dst] = s[k_src]
-    if cfg.get("think") == "off":
-        extra["chat_template_kwargs"] = {"enable_thinking": False}
+    no_think = think_params(app["app"], {"think": "off"}, proc is None)
+    extra.update(think_params(app["app"], cfg, proc is None))
 
     def low_ram(free):
         aborted["why"] = f"physical RAM almost exhausted ({free} GiB free): run stopped to protect the PC"
         eprint(f"[{name}] {aborted['why']}")
         server.stop()
 
+    loaded = None
     mon = Monitor(rdir / "gpu.csv", low_ram)
     mon.start()
     t0 = time.time()
@@ -280,9 +346,16 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
         speed = json.loads((rdir / "speed.json").read_text()) if (rdir / "speed.json").exists() else None
         if not speed:
             eprint(f"[{name}] speed test (at rest)…")
-            speed = speed_test(client)
+            speed = speed_test(client, no_think=no_think)
             (rdir / "speed.json").write_text(json.dumps(speed, indent=2))
             eprint(f"[{name}] {speed.get('gen_tok_s')} tok/s writing, {speed.get('prompt_tok_s')} tok/s reading")
+        loaded = ollama_loaded(base_url, client.model) if app["app"] == "ollama" else None
+        need = cfg.get("ctx") or 16384
+        if loaded and (loaded.get("context_length") or 0) < need:
+            raise RuntimeError(
+                f"Ollama loaded '{client.model}' with a {loaded.get('context_length')}-token context: long questions "
+                f"would be cut without any error. Make a variant with a {need}-token context: `ignis serve ollama "
+                f"--from {client.model} --ctx {need} --sampling ...`, then `ollama create <name> -f <Modelfile>`")
         lock = threading.Lock()
         n_done = n_all - len(todo)
         with ThreadPoolExecutor(max_workers=max(1, cfg.get("parallel", 1))) as pool:
@@ -326,10 +399,15 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
         "speed": speed, "wall_s": round(wall), "complete": len(recs) == n_all and not aborted["why"],
         "aborted": aborted["why"], "gpu_energy_wh": energy, "segments": prev.get("segments", 0) + 1, "vram_peak_mib": mon.vram_peak_mib(),
         "ram_min_free_gib": None if mon.min_ram_free > 1e8 else mon.min_ram_free,
-        "placement": server.placement(rdir / "server.log") if proc else None,
+        "placement": server.placement(rdir / "server.log") if proc else loaded,
+        "server_app": app,
         "hardware": json.loads(probe_f.read_text(encoding="utf-8")) if probe_f.exists() else None,
     }
     summ = summarize(cfg, recs, ts, extra_info)
+    thought = sum(1 for r in recs if r.get("reasoning_tokens_est"))
+    if cfg.get("think") == "off" and thought:
+        summ["warnings"] = [f"thinking was asked off, but the model still thought on {thought}/{len(recs)} answers: "
+                            f"this server ignored the switch, so this is not a real 'thinking off' run"]
     (rdir / "summary.json").write_text(json.dumps(summ, indent=2, ensure_ascii=False), encoding="utf-8")
     return summ
 
@@ -370,6 +448,10 @@ def speed_only(cfg: dict, base_url: str | None = None) -> dict:
         proc = server.start(cfg)
         base_url = f"http://127.0.0.1:{cfg.get('port', 8080)}"
     try:
+        if proc is None:
+            app = detect_app(base_url)["app"]
+            return speed_test(Client(base_url, model=cfg.get("model") or "local"),
+                              no_think=think_params(app, {"think": "off"}, True))
         return speed_test(Client(base_url))
     finally:
         if proc is not None:
@@ -382,7 +464,8 @@ def short(s: dict) -> dict:
             "by_category": {k: f"{v['passed']}/{v['total']}" for k, v in s["categories"].items() if v["total"]},
             "speed_tok_s": (s.get("speed") or {}).get("gen_tok_s"), "median_s_per_question": s["median_s_per_question"],
             "cut_off": s["cut_off"], "errors": s["errors"], "wall_min": round(s["wall_s"] / 60, 1),
-            "vram_peak_mib": s["vram_peak_mib"]}
+            "vram_peak_mib": s["vram_peak_mib"], "server_app": (s.get("server_app") or {}).get("app"),
+            **({"warnings": s["warnings"]} if s.get("warnings") else {})}
 
 
 def list_runs() -> list[dict]:

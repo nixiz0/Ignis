@@ -42,13 +42,19 @@ Introduce yourself in two sentences, then ask (adapt, skip what they already sai
 - **What for?** chat & everyday questions, writing/emails, code, summarizing documents, data/SQL, agents & tools
   (MCP, automations), other languages, private documents (RAG).
 - **What matters most?** best quality / fastest answers / smallest footprint (leave room for games, video editing…).
-- **Which app do they want to use it with?** Explain the options in one line each and recommend one:
-  - *llama.cpp* (Ignis manages it; fastest, most control; built-in web chat at http://127.0.0.1:8080),
-  - *Ollama* (simple, popular, many apps plug into it),
-  - *LM Studio* (friendly desktop app),
-  - *AnythingLLM / Open WebUI* are chat interfaces (documents, RAG) that run **on top of** one of the above.
-  The benchmark always runs on llama.cpp (most control, comparable numbers); the kept model is then set up for the
-  app they chose (see step 8).
+- **Which app will they use it with?** Show this short comparison, recommend one, and say why the choice matters
+  now: **the tests run on the app they choose**. The same model file can differ between apps in speed, default
+  settings and tool support, so we measure what they will really use.
+
+  | App | What it is | Pick it if… |
+  |---|---|---|
+  | **llama.cpp** | the engine the others are built on; Ignis installs and drives it; web chat at http://127.0.0.1:8080 | you want the fastest speed and every setting (thinking budget, GPU/RAM split); nothing else to install |
+  | **Ollama** | a background service with a simple model library | you want the simplest daily use, or apps that plug into it (Open WebUI, AnythingLLM, Continue, n8n…) |
+  | **LM Studio** | a desktop app with windows: model browser, chat, settings | you prefer clicking to typing |
+
+  *AnythingLLM / Open WebUI* are chat interfaces (documents, RAG) that run **on top of** one of these three: ask
+  which one goes underneath (usually Ollama) and test that one. No preference → recommend llama.cpp. Already using
+  Ollama or LM Studio → that app.
 - **How much time** for testing? (quick tier, 41 questions: ≈ 5 min per configuration without thinking, ≈ 30 min with thinking on a mid-range GPU; full tier ≈ 3× that) and
   **how many models to keep** at the end (1–3 is typical; disk space).
 Record it: `uv run ignis profile --lang <en|fr> --weights "code=3,tools=2,summary=1,..." --notes "<their words>" --keep <n>`
@@ -89,19 +95,52 @@ Typically 3–6 configurations; the same model can appear twice (two quantizatio
 are the most useful comparisons). Include one small fast model as a baseline. Give the total download size,
 disk space left after, and estimated test time. **Wait for the user's approval** (they may add or remove models).
 
-### 5. Install
+### 5. Install (on the app chosen in step 1)
+**llama.cpp**
 - Engine: `uv run ignis --json engine install` (picks the right official llama.cpp build for this machine),
   or `uv run ignis engine register <path>` if they already have llama.cpp. `engine list` shows what's there.
 - Models: `uv run ignis --json models pull <repo> <file>` (resumable; run in the background and report
   progress). Models already on disk: `models register <path.gguf>` (never deleted by cleanup).
 - Flags differ between llama.cpp builds: `uv run ignis engine help` shows this build's options.
 
+**Ollama**
+- `ollama --version`. Missing → the user installs it from https://ollama.com (one installer). It must be
+  running: `ollama list` answers (if not: start the Ollama app, or `ollama serve` in the background, which you
+  then stop at the end).
+- Models: pull the exact file chosen in step 3 straight from Hugging Face, so the download is shared and not
+  duplicated: `ollama pull hf.co/<repo>:<quant>` (e.g. `hf.co/unsloth/Qwen3-8B-GGUF:Q4_K_M`; check repo and quant
+  with `ignis hf files` first). A model from the Ollama library (`ollama pull qwen3:8b`) works too.
+- **Always make the test variant**, with the card's sampling and a 16k context:
+  `uv run ignis --json serve ollama --from hf.co/<repo>:<quant> --ctx 16384 --sampling "<card settings>"`, then
+  run the `next` command it prints (`ollama create <ollama_name> -f <Modelfile>`: instant, no copy). Without it,
+  Ollama loads models with a 4096-token context (measured): long questions would be cut silently, so Ignis
+  refuses to test such a model.
+
+**LM Studio**
+- The `lms` command comes with LM Studio (`lms --help`; missing → the user installs LM Studio from
+  https://lmstudio.ai and runs it once).
+- Download the chosen file (in the app, or `lms get`, see `lms get --help`), load it **with an explicit
+  16384-token context** (see `lms load --help` for the context option on this version), start the API server
+  (`lms server start`, port 1234). Ignis cannot read LM Studio's context setting: setting it is your job.
+
 ### 6. The trial by fire (benchmark)
-For each configuration, run the **quick** tier first:
+For each configuration, run the **quick** tier first, on the chosen app:
 ```
+# llama.cpp (Ignis starts and stops the server itself)
 uv run ignis --json bench run --model <id> --think <on|off|auto> --sampling "<card settings>" \
     --tier quick --label "<Model · quant · thinking on>" [--reasoning-budget N] [--effort high]
+
+# Ollama (port 11434) or LM Studio (port 1234): the app serves, Ignis asks the questions
+uv run ignis --json bench run --base-url http://127.0.0.1:11434 --api-model <ollama_name> \
+    --quant <Q4_K_M> --family "<Model name>" --think <on|off|auto> --sampling "<card settings>" \
+    --tier quick --label "<Model · quant · thinking on · Ollama>" [--effort high]
 ```
+- With Ollama / LM Studio: `--quant` and `--family` are needed for the studies (6b) to group runs. The app is
+  detected and recorded in the report; Ignis sends each app the thinking switch it understands.
+  `--reasoning-budget` exists only on llama.cpp. If the result has `warnings` ("ignored the switch"), the app did
+  not turn thinking off for this model: tell the user, and do not present that run as "thinking off".
+- One model in memory at a time: between two models, free the memory (`ollama stop <name>`; LM Studio:
+  `lms unload --all`), for models you loaded only.
 - `--sampling` = the model card's recommended settings for that mode (e.g. Qwen thinking:
   `temp=1.0,top_p=0.95,top_k=20,presence_penalty=1.5`). Same rules for every model = fair comparison.
 - `--max-tokens` (default 8192) is the answer budget including thinking. A model that thinks forever gets cut off and
@@ -114,8 +153,6 @@ uv run ignis --json bench run --model <id> --think <on|off|auto> --sampling "<ca
   questions = narrower confidence ranges.
 - `--repeat 2..3` answers each question several times. Models sample randomly (temperature): repeats separate a
   real difference from luck. Use it for the finalists or for a study (below), not for the first screening.
-- Ollama / LM Studio / any OpenAI-compatible server already running can be tested too:
-  `bench run --base-url http://127.0.0.1:11434 --api-model <name> --label …` (no install, no placement data).
 - Writing quality (optional): `uv run ignis judge export`, then grade each anonymized answer in
   `workspace/judge/blind.json` 1–5 against its rubric **without opening key.json**, fill `scores.json`, then
   `uv run ignis judge import workspace/judge/scores.json`. It is reported separately from verified scores.
@@ -158,13 +195,17 @@ This is what people most need and nobody measures on their own hardware. Change 
   - llama.cpp: `uv run ignis --json serve launcher --model <id> --think … --sampling "…" --ctx 32768 --output
     <Desktop>/start-<name>` writes a double-clickable script; the chat UI is at http://127.0.0.1:8080 and the
     OpenAI-compatible API at http://127.0.0.1:8080/v1 (for AnythingLLM, Open WebUI, Continue, etc.).
-  - Ollama: `uv run ignis --json serve ollama --model <id> --sampling "…" --ctx 32768` writes a Modelfile
-    (the kept GGUF + the card's sampling), then `ollama create <name> -f <Modelfile>` — check Ollama is installed
-    first (`ollama --version`).
-  - LM Studio: it can import the GGUF file (`lms import <path>` or drag the file into its models folder).
+  - Ollama: the tested variant is already installed and ready (`<ollama_name>`, card sampling + 16k context);
+    for longer documents make one with `--ctx 32768` the same way (`serve ollama --from …`). A GGUF downloaded by
+    Ignis can be brought in with `serve ollama --model <id>` (Ollama then keeps its own copy).
+  - LM Studio: the tested model is already in its library; tell them to set the card's sampling and the context
+    length in the model's settings. A GGUF downloaded by Ignis: `lms import <path>` (see `lms import --help`).
 - Cleanup: `uv run ignis --json cleanup --keep <id1>,<id2>` is a **dry run**: show what would be deleted and how
   much space it frees, get a clear yes, then run it again with `--apply`. Only files Ignis downloaded are ever
-  deleted; models the user registered are left alone.
+  deleted; models the user registered are left alone. Ollama / LM Studio models are not Ignis files: list the
+  ones **you** pulled or created during the session (both the `hf.co/…` download and its `-ctx…` variant), get a
+  yes, then `ollama rm <name>` for each (LM Studio: `lms ls`, delete in the app). Stop any `ollama serve` you
+  started.
 - Finish with a short summary: what is installed, how to start it, where the report is, and what to re-run in a
   few months (`uv run ignis report` keeps the history; new models come out monthly).
 

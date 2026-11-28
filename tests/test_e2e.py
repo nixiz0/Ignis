@@ -63,6 +63,47 @@ class EndToEnd(unittest.TestCase):
         data = json.loads(page.with_name("results.json").read_text(encoding="utf-8"))
         self.assertEqual(len(data["runs"]), 2)
 
+    def test_server_apps(self):
+        """Thinking switch per app, Ollama context guard, and the warning when a server ignores 'thinking off'."""
+        import fake_server
+        from ignis import bench
+
+        small, url = fake_server.serve("good", app="ollama", ctx=4096)
+        try:
+            with self.assertRaisesRegex(RuntimeError, "4096-token context"):
+                bench.run({"think": "off"}, ids=["reasoning.split-bill"], base_url=url, api_model="fake-model",
+                          run_name="ollama-small-ctx")
+        finally:
+            small.shutdown()
+            small.server_close()
+
+        ol, url = fake_server.serve("good", app="ollama", reasoning="Let me think about it at length.")
+        try:
+            s = bench.run({"think": "off"}, ids=["reasoning.split-bill"], base_url=url, api_model="fake-model",
+                          run_name="ollama-off")
+        finally:
+            ol.shutdown()
+            ol.server_close()
+        self.assertEqual(s["server_app"]["app"], "ollama")
+        self.assertEqual(s["placement"]["context_length"], 16384)
+        asked = [b for b in ol.bodies if b["messages"][-1]["content"] != "Hi"]
+        self.assertTrue(all(b.get("reasoning_effort") == "none" for b in asked[:1] + asked[-1:]))
+        self.assertTrue(all("chat_template_kwargs" not in b for b in ol.bodies))
+        self.assertIn("ignored the switch", s["warnings"][0])
+
+        gen, url = fake_server.serve("good")
+        try:
+            s = bench.run({"think": "off", "effort": "low"}, ids=["reasoning.split-bill"], base_url=url,
+                          api_model="fake-model", run_name="generic-off")
+        finally:
+            gen.shutdown()
+            gen.server_close()
+        self.assertEqual(s["server_app"]["app"], "openai-compatible")
+        self.assertNotIn("warnings", s)
+        last = gen.bodies[-1]
+        self.assertEqual(last["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertEqual(last["reasoning_effort"], "low")
+
 
 if __name__ == "__main__":
     unittest.main()

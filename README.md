@@ -19,8 +19,9 @@ Gemini CLI…). Open this folder with your agent, say what you want a local mode
    (it never changes a system setting without asking);
 2. **researches the newest open-weight models** on the web and confirms the real files on Hugging Face;
 3. **checks what fits before downloading** (it reads the model file header remotely: no 20 GB surprises);
-4. **installs** the right llama.cpp build (CUDA / Vulkan / ROCm / Metal / CPU) and the models you approved;
-5. **puts them through the fire** on your hardware: 124 original questions — code, SQL, tool use, instructions,
+4. **installs** the models you approved in the app you chose: llama.cpp (it picks the right CUDA / Vulkan / ROCm /
+   Metal / CPU build), Ollama or LM Studio;
+5. **puts them through the fire** on your hardware, **in that same app**: 124 original questions — code, SQL, tool use, instructions,
    extraction, summaries, everyday reasoning, knowledge, long documents, other languages — across quantizations
    and thinking settings;
 6. builds a **report** (deterministic: every number comes from a measurement) and explains it in plain words;
@@ -88,12 +89,14 @@ uv run ignis bench run --model somemodel-q4_k_m --think on \
 uv run ignis compare                                 # what quantization / thinking change, per task
 uv run ignis report                                  # opens the HTML report
 uv run ignis serve launcher --model somemodel-q4_k_m # double-clickable start script
-uv run ignis serve ollama --model somemodel-q4_k_m   # Modelfile for Ollama
+uv run ignis serve ollama --from qwen3:8b --ctx 16384 --sampling "temp=0.7,top_p=0.8,top_k=20"  # Ollama variant
 uv run ignis cleanup --keep somemodel-q4_k_m         # dry run; add --apply to delete
 ```
 
-Already running Ollama, LM Studio or vLLM? Benchmark it as is:
-`uv run ignis bench run --base-url http://127.0.0.1:11434 --api-model qwen3:8b --label "Qwen3 8B (Ollama)"`.
+Already running Ollama, LM Studio or vLLM? Benchmark it there:
+`uv run ignis bench run --base-url http://127.0.0.1:11434 --api-model qwen3-8b-ctx16384 --label "Qwen3 8B (Ollama)"`.
+Ollama loads models with a 4096-token context by default, which would silently cut long questions: Ignis refuses
+it and tells you to create the 16k variant above (`ollama create qwen3-8b-ctx16384 -f <Modelfile>`, no copy).
 
 ## Why trust the numbers
 
