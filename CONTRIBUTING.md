@@ -42,3 +42,9 @@ Ran Ignis on an AMD GPU, an Apple Silicon Mac, a Linux server, a laptop iGPU? Op
 
 Small, readable functions; standard library only; every command offers `--json`. Things a program can measure are
 done by the CLI; judgment calls (which models to try, how to explain) belong in `AGENTS.md`.
+
+## Website
+
+`website/` is the project page (GitHub Pages, deployed by `.github/workflows/pages.yml` once the repository is
+public): plain HTML, CSS and JS, no build step. English is in `index.html`, French in `main.js` under the same
+`data-i18n` keys: change both. Open `website/index.html` in a browser to preview.

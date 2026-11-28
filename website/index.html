@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ignis — the best local AI model for your PC, measured</title>
+<meta name="description" content="Your coding agent finds, installs and tests open-weight AI models on your own machine, then keeps the best one. Measurements, not opinions.">
+<meta name="theme-color" content="#0B111B">
+<meta property="og:title" content="Ignis — the best local AI model for your PC, measured">
+<meta property="og:description" content="Your coding agent finds, installs and tests open-weight AI models on your machine, then keeps the best one.">
+<meta property="og:image" content="https://nixiz0.github.io/ignis/assets/report.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  /* Pick the language before the first paint: saved choice, else the browser's. */
+  (function () {
+    var l = null;
+    try { l = localStorage.getItem("ignis-lang"); } catch (e) {}
+    if (l !== "fr" && l !== "en") {
+      var langs = navigator.languages || [navigator.language || "en"];
+      l = "en";
+      for (var i = 0; i < langs.length; i++) {
+        var c = String(langs[i]).toLowerCase();
+        if (c.indexOf("fr") === 0) { l = "fr"; break; }
+        if (c.indexOf("en") === 0) break;
+      }
+    }
+    document.documentElement.lang = l;
+    if (l !== "en") document.documentElement.className += " i18n-pending";
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Ignis"><span class="star">✦</span>IGNIS</a>
+    <nav class="links" id="links">
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#measures" data-i18n="nav.measures">What it measures</a>
+      <a href="#start" data-i18n="nav.start">Start</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      <a href="https://github.com/nixiz0/ignis" class="gh">GitHub ↗</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="fr" aria-label="Français">
+        <svg viewBox="0 0 3 2" aria-hidden="true"><path fill="#002654" d="M0 0h1v2H0z"/><path fill="#fff" d="M1 0h1v2H1z"/><path fill="#CE1126" d="M2 0h1v2H2z"/></svg>FR
+      </button>
+      <button type="button" data-lang="en" aria-label="English">
+        <svg viewBox="0 0 60 40" aria-hidden="true"><clipPath id="uk"><path d="M0 0h60v40H0z"/></clipPath><g clip-path="url(#uk)"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#C8102E" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="12" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="7" d="M30 0v40M0 20h60"/></g></svg>EN
+      </button>
+    </div>
+    <button type="button" class="burger" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero wrap">
+  <div class="hero-text">
+    <p class="hud"><span class="star">✦</span> Ignis aurum probat · <span data-i18n="hero.motto">fire tests gold</span></p>
+    <h1 data-i18n="hero.title">The best local AI <em>for your PC</em>. Measured, not guessed.</h1>
+    <p class="lead" data-i18n="hero.lead">Your coding agent (Claude Code, Codex, Gemini CLI…) finds the newest open-weight models, checks what fits your machine, tests them on <b>your</b> hardware in <b>your</b> app, and keeps the best one.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start" data-i18n="hero.cta">Get started</a>
+      <a class="btn" href="https://github.com/nixiz0/ignis" data-i18n="hero.gh">View on GitHub</a>
+    </div>
+    <p class="note" data-i18n="hero.note">Free and open source · runs on your machine · nothing downloaded or deleted without your yes</p>
+  </div>
+
+  <div class="panel chat" aria-label="Example conversation">
+    <div class="in">
+      <div class="chat-head"><span>agent · ignis</span><span class="tag" data-i18n="chat.example">example</span></div>
+      <p class="msg you" data-i18n="chat.1">I want a private ChatGPT on this laptop for emails and PDFs.</p>
+      <p class="msg ai" data-i18n="chat.2">RTX 4070 · 8 GB of graphics memory · 32 GB RAM. I suggest 4 configurations to test: 19 GB to download, about 1 h 30. Shall I go?</p>
+      <p class="msg you" data-i18n="chat.3">Go.</p>
+      <p class="msg ai win" data-i18n="chat.4"><span class="star">✦</span> Winner: model A, thinking off. As good as thinking on for your tasks, and 5× faster. Ready on your desktop; the rest is deleted.</p>
+    </div>
+  </div>
+</section>
+
+<!-- NUMBERS -->
+<section class="wrap stats">
+  <div><b>124</b><span data-i18n="stats.q">original questions</span></div>
+  <div><b>11</b><span data-i18n="stats.c">task categories</span></div>
+  <div><b>3</b><span data-i18n="stats.a">apps: llama.cpp, Ollama, LM Studio</span></div>
+  <div><b>0</b><span data-i18n="stats.d">downloads without your yes</span></div>
+</section>
+
+<!-- WHY -->
+<section class="wrap block">
+  <h2 data-i18n="why.h">Why Ignis?</h2>
+  <div class="grid3">
+    <div class="panel"><div class="in">
+      <p class="k">01</p>
+      <h3 data-i18n="why.1h">Leaderboards don't test your PC</h3>
+      <p data-i18n="why.1p">A model that shines on a data-centre GPU may crawl or not fit on yours. Ignis checks the fit before downloading, then measures.</p>
+    </div></div>
+    <div class="panel"><div class="in">
+      <p class="k">02</p>
+      <h3 data-i18n="why.2h">Settings change everything</h3>
+      <p data-i18n="why.2p">Is "thinking" worth the wait? Does a smaller file lose anything on <i>your</i> tasks? Ignis answers with numbers and honest ranges.</p>
+    </div></div>
+    <div class="panel"><div class="in">
+      <p class="k">03</p>
+      <h3 data-i18n="why.3h">New models every month</h3>
+      <p data-i18n="why.3p">The agent researches what came out recently and tests it against what you already use. Come back next month, compare again.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="wrap block" id="how">
+  <h2 data-i18n="how.h">How it works</h2>
+  <p class="sub" data-i18n="how.sub">You talk, the agent does the work, you decide. A first session takes an hour or more, mostly downloads and tests running on their own.</p>
+  <ol class="steps">
+    <li>
+      <span class="n">1</span>
+      <h3 data-i18n="how.1h">Talk</h3>
+      <p data-i18n="how.1p">What for, quality or speed, which app. The agent reads your graphics card, memory and disk.</p>
+      <p class="role"><span data-i18n="role">Your part</span> · <span data-i18n="how.1r">answer</span></p>
+    </li>
+    <li>
+      <span class="n">2</span>
+      <h3 data-i18n="how.2h">Propose</h3>
+      <p data-i18n="how.2p">The newest models, real files, fit checked remotely. 2–6 configurations with sizes and time.</p>
+      <p class="role"><span data-i18n="role">Your part</span> · <span data-i18n="how.2r">approve</span></p>
+    </li>
+    <li>
+      <span class="n">3</span>
+      <h3 data-i18n="how.3h">Test</h3>
+      <p data-i18n="how.3p">Each configuration answers the questions on the app you chose. Progress shown.</p>
+      <p class="role"><span data-i18n="role">Your part</span> · <span data-i18n="how.3r">wait</span></p>
+    </li>
+    <li class="last">
+      <span class="n">4</span>
+      <h3 data-i18n="how.4h">Keep</h3>
+      <p data-i18n="how.4p">A visual report explained in plain words. The winner set up for daily use, the rest deleted.</p>
+      <p class="role"><span data-i18n="role">Your part</span> · <span data-i18n="how.4r">choose</span></p>
+    </li>
+  </ol>
+</section>
+
+<!-- REPORT -->
+<section class="wrap block report">
+  <div class="report-text">
+    <h2 data-i18n="rep.h">A report that answers your questions</h2>
+    <ul class="ticks">
+      <li data-i18n="rep.1"><b>Which model?</b> Score, speed and size side by side, per category.</li>
+      <li data-i18n="rep.2"><b>Thinking or not?</b> Measured on the same model, the same questions.</li>
+      <li data-i18n="rep.3"><b>Which quantization?</b> What a smaller file costs on your tasks, and what it saves.</li>
+      <li data-i18n="rep.4"><b>Real or noise?</b> 95% ranges; "no measurable difference" when that's the truth.</li>
+    </ul>
+  </div>
+  <figure class="panel shot">
+    <div class="in">
+      <img src="assets/report.png" width="1280" height="1000" loading="lazy" alt="An Ignis report: models compared per task, with speed and confidence ranges" data-i18n-alt="rep.alt">
+    </div>
+    <figcaption data-i18n="rep.cap">Example report built from illustrative data.</figcaption>
+  </figure>
+</section>
+
+<!-- MEASURES -->
+<section class="wrap block" id="measures">
+  <h2 data-i18n="m.h">What it measures</h2>
+  <p class="sub" data-i18n="m.sub">Original questions, in no public dataset (so not memorised), graded by programs: code is run, SQL is executed, JSON is compared field by field.</p>
+  <div class="cats">
+    <div><b data-i18n="m.code">Code</b><span data-i18n="m.code.g">tests executed</span></div>
+    <div><b data-i18n="m.data">Data &amp; SQL</b><span data-i18n="m.data.g">rows compared</span></div>
+    <div><b data-i18n="m.tools">Tools &amp; agents</b><span data-i18n="m.tools.g">scripted environment</span></div>
+    <div><b data-i18n="m.instr">Instructions</b><span data-i18n="m.instr.g">constraint checks</span></div>
+    <div><b data-i18n="m.extr">Extraction</b><span data-i18n="m.extr.g">field by field</span></div>
+    <div><b data-i18n="m.sum">Summaries</b><span data-i18n="m.sum.g">facts, nothing invented</span></div>
+    <div><b data-i18n="m.reas">Reasoning</b><span data-i18n="m.reas.g">exact answer</span></div>
+    <div><b data-i18n="m.know">Knowledge</b><span data-i18n="m.know.g">and "this does not exist"</span></div>
+    <div><b data-i18n="m.long">Long documents</b><span data-i18n="m.long.g">~10 pages</span></div>
+    <div><b data-i18n="m.lang">Languages</b><span data-i18n="m.lang.g">FR · ES · DE · IT</span></div>
+    <div><b data-i18n="m.write">Writing</b><span data-i18n="m.write.g">blind grading, kept apart</span></div>
+  </div>
+  <p class="fine" data-i18n="m.not"><b>Not measured:</b> PDF/RAG pipelines, images, whole-project coding, documents much longer than ~10 pages. The agent tells you when your need falls there.</p>
+</section>
+
+<!-- APPS -->
+<section class="wrap block">
+  <h2 data-i18n="apps.h">Tested on the app you will use</h2>
+  <p class="sub" data-i18n="apps.sub">Speed, default settings and tool support differ between apps. So the agent explains the choice, then measures the one you pick.</p>
+  <div class="grid3">
+    <div class="panel"><div class="in">
+      <h3>llama.cpp</h3>
+      <p data-i18n="apps.l">The engine the others are built on. Fastest, every setting. Ignis installs and drives it.</p>
+    </div></div>
+    <div class="panel"><div class="in">
+      <h3>Ollama</h3>
+      <p data-i18n="apps.o">A small background service. Simple daily use; plugs into Open WebUI, AnythingLLM, n8n…</p>
+    </div></div>
+    <div class="panel"><div class="in">
+      <h3>LM Studio</h3>
+      <p data-i18n="apps.s">A desktop app with windows. For those who prefer clicking to typing.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- START -->
+<section class="wrap block" id="start">
+  <h2 data-i18n="s.h">Start in three steps</h2>
+  <ol class="start">
+    <li>
+      <h3 data-i18n="s.1h">Install uv</h3>
+      <p data-i18n="s.1p">It fetches Python by itself.</p>
+      <div class="code"><span class="os">Windows</span><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code><button type="button" class="copy" data-i18n="copy">Copy</button></div>
+      <div class="code"><span class="os">macOS · Linux</span><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code><button type="button" class="copy" data-i18n="copy">Copy</button></div>
+    </li>
+    <li>
+      <h3 data-i18n="s.2h">Get Ignis</h3>
+      <p data-i18n="s.2p">The self-test proves every question and its grader work on your machine.</p>
+      <div class="code"><code>git clone https://github.com/nixiz0/ignis && cd ignis && uv run ignis selftest</code><button type="button" class="copy" data-i18n="copy">Copy</button></div>
+    </li>
+    <li>
+      <h3 data-i18n="s.3h">Talk to your agent</h3>
+      <p data-i18n="s.3p">Start Claude Code, Codex, Gemini CLI, OpenCode or Cursor <b>in this folder</b>. It loads its instructions by itself. Then just say what you want:</p>
+      <blockquote data-i18n="s.3q">"Best local model for coding with tools on my PC. I have the afternoon."</blockquote>
+    </li>
+  </ol>
+</section>
+
+<!-- SAFETY -->
+<section class="wrap block">
+  <h2 data-i18n="safe.h">Safe by design</h2>
+  <div class="grid2">
+    <p data-i18n="safe.1"><b>On your machine.</b> Models and tests run locally. Ignis only connects to Hugging Face and GitHub to download.</p>
+    <p data-i18n="safe.2"><b>You decide.</b> Every install, big download and deletion is asked first, with sizes and time.</p>
+    <p data-i18n="safe.3"><b>Careful cleanup.</b> Ignis deletes only files it downloaded into its own folder, after a dry run.</p>
+    <p data-i18n="safe.4"><b>Hands off your system.</b> It never changes system settings or stops a program it did not start.</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="wrap block" id="faq">
+  <h2 data-i18n="faq.h">Questions</h2>
+  <div class="faq">
+    <details><summary data-i18n="faq.1q">Do I need to know how to code?</summary>
+      <p data-i18n="faq.1a">No. You talk to the agent in plain words; it runs the commands and explains every technical term.</p></details>
+    <details><summary data-i18n="faq.2q">What does it cost?</summary>
+      <p data-i18n="faq.2a">Ignis and the models are free. You need a coding agent; most have a free tier or use a subscription you may already have.</p></details>
+    <details><summary data-i18n="faq.3q">Which computers?</summary>
+      <p data-i18n="faq.3a">Windows, Linux and macOS. Tested end to end on Windows with an NVIDIA card (llama.cpp, Ollama, LM Studio) and on CPU-only Linux. AMD, Intel and Apple are detected; reports welcome.</p></details>
+    <details><summary data-i18n="faq.4q">Do my documents leave my PC?</summary>
+      <p data-i18n="faq.4a">The models run locally. But your conversation with the agent goes to its provider: don't paste confidential documents into it. Test your own documents in your app, after setup.</p></details>
+    <details><summary data-i18n="faq.5q">Will it be as good as ChatGPT?</summary>
+      <p data-i18n="faq.5a">On an ordinary PC a local model is smaller. Ignis finds the best one for <i>your</i> machine and <i>your</i> tasks, and shows you exactly where it stands.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p><span class="star">✦</span> Ignis aurum probat</p>
+    <p><a href="https://github.com/nixiz0/ignis">GitHub</a> · <a href="https://github.com/nixiz0/ignis/blob/main/docs/METHODOLOGY.md" data-i18n="foot.method">Methodology</a> · <span data-i18n="foot.lic">MIT license</span> · <span data-i18n="foot.by">by</span> <a href="https://www.youtube.com/@Initium0_0">Hey Initium</a></p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
