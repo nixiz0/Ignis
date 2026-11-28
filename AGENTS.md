@@ -66,7 +66,9 @@ Record it: `uv run ignis profile --lang <en|fr> --weights "code=3,tools=2,summar
 Search the web for **open-weight models released recently** (the last 3–6 months matter most; this field moves
 monthly). Good sources: Hugging Face trending, the model makers' announcements (Qwen, Google Gemma, Mistral,
 Meta Llama, Microsoft Phi, OpenAI gpt-oss, DeepSeek, IBM Granite, NVIDIA Nemotron, Allen AI OLMo, Moonshot, Zhipu GLM,
-…), r/LocalLLaMA, independent leaderboards (Artificial Analysis, LMArena, LiveBench, Aider, BFCL). Note for each
+…), r/LocalLLaMA, independent leaderboards (Artificial Analysis, LMArena, LiveBench, Aider, BFCL). **No web access?**
+Say so to the user, and use what Hugging Face lists as trending right now instead of your memory (your training data
+is months old): `uv run ignis --json hf search "GGUF" --sort trendingScore --limit 30`, then read the cards. Note for each
 candidate: total and active parameters (dense or MoE), release date, license, strengths, thinking mode (on/off
 switch?), recommended sampling.
 - Find GGUF builds: `uv run ignis --json hf search "<model name>"` — prefer trusted publishers

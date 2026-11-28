@@ -42,20 +42,21 @@ You talk; it does the work; you decide.
 
 ## Start in 2 minutes
 
-Requirements: Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/). Nothing else: Ignis uses the Python standard
-library only, and downloads llama.cpp and the models itself (with your approval).
+Requirements: [uv](https://docs.astral.sh/uv/) (it fetches Python ≥ 3.11 by itself if needed). Nothing else:
+Ignis uses the Python standard library only, and downloads llama.cpp and the models itself (with your approval).
 
 ```bash
-git clone https://github.com/<owner>/ignis && cd ignis
+git clone https://github.com/nixiz0/ignis && cd ignis
 uv run ignis selftest          # proves the question bank and the grader work on your machine
 ```
 
-Then open the folder with your coding agent:
+Then start your coding agent **inside this folder** (e.g. `claude`, `codex`, `gemini`, or open the folder in
+Cursor). It loads the instructions by itself (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`):
 
 | Agent | How to start |
 |---|---|
 | Claude Code | type `/ignis`, or just say what you want |
-| Codex, OpenCode, Cursor, Gemini CLI, others | "Read AGENTS.md and help me pick a local model" |
+| Codex, OpenCode, Cursor, Gemini CLI, Copilot | just say what you want (if it seems lost: "Read AGENTS.md first") |
 
 Things you can say:
 
