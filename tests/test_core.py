@@ -105,5 +105,81 @@ class Stats(unittest.TestCase):
         self.assertEqual(q["n"], 3)
 
 
+
+class Safety(unittest.TestCase):
+    """Things found by simulated user journeys: each one would silently corrupt results or touch user files."""
+
+    def setUp(self):
+        import os
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory(prefix="ignis-safety-")
+        self._env = mock.patch.dict(os.environ, {"IGNIS_HOME": self.tmp.name})
+        self._env.start()
+
+    def tearDown(self):
+        self._env.stop()
+        self.tmp.cleanup()
+
+    def test_sampling_keys(self):
+        from ignis.cli import _sampling
+        self.assertEqual(_sampling("temperature=1.0, repetition_penalty=1.05;top_k=20"),
+                         {"temp": 1.0, "repeat_penalty": 1.05, "top_k": 20})
+        for bad in ("temp=1,frequency_penalty=0.5", "temp", "top_p=high"):
+            with self.assertRaises(SystemExit):
+                _sampling(bad)
+
+    def test_helper_files_are_not_models(self):
+        from ignis.hf import file_kind
+        self.assertEqual(file_kind("MTP/mtp-Qwen3.8-27B-Q4_K_M.gguf"), "helper")
+        self.assertEqual(file_kind("mtp-gemma-4-12b-it.gguf"), "helper")
+        self.assertEqual(file_kind("dspark-Inkling-Q8_0.gguf"), "helper")
+        self.assertEqual(file_kind("imatrix_unsloth.gguf"), "helper")
+        self.assertEqual(file_kind("mmproj-F16.gguf"), "projector")
+        self.assertEqual(file_kind("Qwen3.8-27B-UD-Q4_K_XL.gguf"), "model")
+        self.assertEqual(file_kind("Q4_K_M/Qwen3-235B-A22B-Q4_K_M-00001-of-00003.gguf"), "model")
+
+    def test_launcher_keeps_dots(self):
+        from pathlib import Path
+        from ignis import server
+        with mock.patch.object(server, "build_cmd", return_value=["llama-server", "-m", "x.gguf"]):
+            p = server.launcher({"model": "qwen3.5-9b-q4_k_m"}, Path(self.tmp.name) / "start-qwen3.5-9b")
+        self.assertIn(p.name, ("start-qwen3.5-9b.bat", "start-qwen3.5-9b.sh"))
+
+    def test_cleanup_never_deletes_user_files(self):
+        from pathlib import Path
+        from ignis import models
+        from ignis.util import sub
+        mine = sub("models") / "pub__repo" / "Model-Q4_K_M.gguf"
+        mine.parent.mkdir(parents=True)
+        mine.write_bytes(b"x")
+        theirs = Path(self.tmp.name) / "elsewhere" / "Model-Q4_K_M.gguf"  # same name, the user's own file
+        theirs.parent.mkdir()
+        theirs.write_bytes(b"y")
+        with mock.patch.object(models, "read_metadata", return_value={}),                 mock.patch.object(models, "model_facts", return_value={}):
+            a = models._register([str(mine)], repo="pub/repo", quant="Q4_K_M", downloaded=True)
+            b = models.register_local(str(theirs))
+            # a "downloaded" claim for a file outside Ignis's folder is not trusted either
+            c = models._register([str(theirs)], repo="pub/repo", quant="Q4_K_M", downloaded=True)
+        self.assertNotEqual(a["id"], b["id"])
+        self.assertEqual(b["id"], c["id"])
+        self.assertFalse(c["downloaded_by_ignis"])
+        dry = models.cleanup(keep=[])
+        self.assertEqual(dry["delete"], [a["id"]])
+        self.assertEqual([Path(x) for x in dry["files_to_delete"]], [mine])
+        models.cleanup(keep=[], apply=True)
+        self.assertFalse(mine.exists())
+        self.assertTrue(theirs.exists())
+
+    def test_stale_pid_is_not_killed(self):
+        from ignis import server
+        from ignis.util import state_tx
+        import os
+        with state_tx() as s:
+            s["server"] = {"pid": os.getpid()}  # this test process: not a llama-server
+        with mock.patch.object(server.subprocess, "run", wraps=server.subprocess.run) as run:
+            server.stop()
+        self.assertFalse(any("taskkill" in str(c.args) for c in run.call_args_list))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,16 +43,29 @@ def register_local(path: str) -> dict:
     return _register([str(x) for x in parts], repo=None, quant=m.group(1).upper() if m else None, downloaded=False)
 
 
+def _inside_ignis_models(path: str) -> bool:
+    try:
+        Path(path).resolve().relative_to(sub("models").resolve())
+        return True
+    except ValueError:
+        return False
+
+
 def _register(paths: list[str], repo: str | None, quant: str | None, downloaded: bool) -> dict:
+    """Ownership is decided by the path: only a file Ignis downloaded into its own models folder can ever be
+    deleted. Two different files with the same name get two ids (never one entry pointing at the wrong file)."""
     facts = model_facts(read_metadata(paths[0]))
-    mid = model_id(paths[0])
-    entry = {"id": mid, "path": paths[0], "parts": paths, "repo": repo, "quant": quant,
-             "size_bytes": sum(Path(x).stat().st_size for x in paths), "downloaded_by_ignis": downloaded,
-             "facts": facts}
+    same = lambda m: m and Path(m["path"]).resolve() == Path(paths[0]).resolve()
     with state_tx() as s:
+        base = mid = model_id(paths[0])
+        n = 2
+        while s["models"].get(mid) and not same(s["models"][mid]):
+            mid, n = f"{base}-{n}", n + 1
         old = s["models"].get(mid)
-        if old and old.get("downloaded_by_ignis") and not downloaded:
-            entry["downloaded_by_ignis"] = True
+        owned = downloaded or bool(old and old.get("downloaded_by_ignis"))
+        entry = {"id": mid, "path": paths[0], "parts": paths, "repo": repo or (old or {}).get("repo"), "quant": quant,
+                 "size_bytes": sum(Path(x).stat().st_size for x in paths),
+                 "downloaded_by_ignis": owned and all(_inside_ignis_models(x) for x in paths), "facts": facts}
         s["models"][mid] = entry
     return entry
 
@@ -82,7 +95,7 @@ def cleanup(keep: list[str], apply: bool = False) -> dict:
     for mid, m in s["models"].items():
         if mid in keep_ids:
             kept.append(mid)
-        elif m.get("downloaded_by_ignis"):
+        elif m.get("downloaded_by_ignis") and all(_inside_ignis_models(p) for p in m["parts"]):
             delete.append(m)
         else:
             untouched.append(mid)
@@ -98,5 +111,6 @@ def cleanup(keep: list[str], apply: bool = False) -> dict:
         with state_tx() as st:
             for m in delete:
                 st["models"].pop(m["id"], None)
-    return {"applied": apply, "delete": [m["id"] for m in delete], "keep": kept,
+    return {"applied": apply, "delete": [m["id"] for m in delete],
+            "files_deleted" if apply else "files_to_delete": [p for m in delete for p in m["parts"]], "keep": kept,
             "not_downloaded_by_ignis_left_alone": untouched, "freed_gib": round(freed / 2**30, 2)}

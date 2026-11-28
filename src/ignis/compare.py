@@ -159,13 +159,11 @@ def routing(runs: list[dict]) -> dict[str, dict]:
 
 def analyse(tier: str | None = None) -> dict:
     runs = load(tier)
-    if tier is None:  # prefer the tier with the most runs: comparisons need the same questions
-        by_tier: dict[str, int] = {}
-        for r in runs:
-            by_tier[r["tier"]] = by_tier.get(r["tier"], 0) + 1
-        if by_tier:
-            tier = max(by_tier, key=lambda t: (by_tier[t], t == "full"))
-            runs = [r for r in runs if r["tier"] == tier]
+    if tier is None:  # same choice as the report: full when 2+ complete full runs exist, else quick
+        done = lambda t: sum(r["tier"] == t and r.get("complete") for r in runs)
+        tier = "full" if done("full") >= 2 else "quick" if any(r["tier"] == "quick" for r in runs) else \
+            next((r["tier"] for r in runs), None)
+        runs = [r for r in runs if r["tier"] == tier]
     return {"tier": tier, "runs": len(runs), "families": families(runs), "routing": routing(runs),
             "note": "delta = A minus B in pass rate (0.10 = 10 points), paired on the same questions; "
                     "significant = the 95% interval excludes 0. Few questions per category = wide intervals: "

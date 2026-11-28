@@ -104,6 +104,20 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(last["chat_template_kwargs"], {"enable_thinking": False})
         self.assertEqual(last["reasoning_effort"], "low")
 
+    def test_resume_refuses_other_settings(self):
+        import fake_server
+        from ignis import bench
+        srv, url = fake_server.serve("good")
+        try:
+            bench.run({"think": "off", "sampling": {"temp": 0.7}}, ids=["reasoning.split-bill"], base_url=url,
+                      api_model="fake-model", run_name="resume-check")
+            with self.assertRaisesRegex(RuntimeError, "other settings"):
+                bench.run({"think": "off", "sampling": {"temp": 1.0}}, ids=["reasoning.split-bill"], base_url=url,
+                          api_model="fake-model", run_name="resume-check")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

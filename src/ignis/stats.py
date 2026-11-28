@@ -2,8 +2,9 @@
 
 - A question's score is its pass rate over repeats (0, 0.5, 1 with 2 repeats…).
 - A run's score is the average of its category averages (every skill counts the same).
-- Confidence intervals come from a stratified bootstrap over questions (resampling questions inside each category),
-  which matches how the score is computed and handles repeats.
+- Confidence intervals come from a bootstrap over questions (resampled from the whole pool, then averaged per
+  category like the real score; resampling inside each category would hide most of the uncertainty with so few
+  questions per category). Repeats are handled through the per-question pass rate.
 - Two configurations are compared on the SAME questions (paired): the difference per question, bootstrapped the
   same way. "Significant" = the 95% interval of the difference excludes 0.
 """

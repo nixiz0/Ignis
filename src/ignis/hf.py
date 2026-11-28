@@ -45,9 +45,38 @@ def files(repo: str) -> list[dict]:
         m = QUANT_RE.search(name)
         g["quant"] = m.group(1).upper() if m else None
         g["size_gib"] = round(g["size_bytes"] / 2**30, 2)
-        g["kind"] = "projector" if "mmproj" in name.lower() else "model"
+        g["kind"] = file_kind(g["file"])
         out.append(g)
     return sorted(out, key=lambda g: g["size_bytes"])
+
+
+HELPER_RE = re.compile(r"(^|/)(mtp|MTP)[-/_]|dspark|dflash|imatrix|(^|[-_/])draft[-_.]", re.I)
+
+
+def file_kind(path: str) -> str:
+    """model / projector (vision add-on) / helper (speculative-decoding heads, imatrix data…: not a model to run)."""
+    low = path.lower()
+    if "mmproj" in low:
+        return "projector"
+    if HELPER_RE.search(path):
+        return "helper"
+    return "model"
+
+
+SAMPLING_WORDS = re.compile(r"temperature|\btemp\b|top[_-]?p\b|top[_-]?k\b|min[_-]?p\b|presence[_-]?penalty|"
+                            r"repetition[_-]?penalty|repeat[_-]?penalty", re.I)
+
+
+def sampling_hints(card: str, limit: int = 40) -> list[str]:
+    """Every line of the whole card that mentions a sampling setting (cards often put them far down)."""
+    out = []
+    for line in card.splitlines():
+        line = line.strip()
+        if SAMPLING_WORDS.search(line) and line[:300] not in out:
+            out.append(line[:300])
+        if len(out) >= limit:
+            break
+    return out
 
 
 def resolve_url(repo: str, path: str) -> str:

@@ -4,20 +4,39 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 from ignis.util import eprint, home, load_state, out
 
 
+SAMPLING_KEYS = ("temp", "top_p", "top_k", "min_p", "presence_penalty", "repeat_penalty")
+SAMPLING_ALIASES = {"temperature": "temp", "repetition_penalty": "repeat_penalty", "top-p": "top_p",
+                    "top-k": "top_k", "min-p": "min_p", "presence-penalty": "presence_penalty",
+                    "repeat-penalty": "repeat_penalty"}
+
+
 def _sampling(s: str | None) -> dict:
-    """'temp=1.0,top_p=0.95,top_k=20' -> dict"""
+    """'temp=1.0,top_p=0.95,top_k=20' -> dict. Model-card spellings (temperature, repetition_penalty) are accepted;
+    any other key is an error: a silently dropped setting would make the comparison unfair."""
     if not s:
         return {}
     d = {}
-    for kv in s.split(","):
-        k, v = kv.split("=")
-        d[k.strip()] = float(v) if "." in v or "e" in v.lower() else int(v)
+    for kv in re.split(r"[,;]", s):
+        if not kv.strip():
+            continue
+        if "=" not in kv:
+            raise SystemExit(f"--sampling: '{kv.strip()}' is not key=value (e.g. 'temp=0.7,top_p=0.8')")
+        k, v = (x.strip() for x in kv.split("=", 1))
+        k = SAMPLING_ALIASES.get(k.lower(), k.lower())
+        if k not in SAMPLING_KEYS:
+            raise SystemExit(f"--sampling: unknown key '{k}'. Accepted: {', '.join(SAMPLING_KEYS)} "
+                             f"(temperature and repetition_penalty are translated)")
+        try:
+            d[k] = int(v) if k == "top_k" else float(v)
+        except ValueError:
+            raise SystemExit(f"--sampling: '{k}={v}' is not a number")
     return d
 
 
@@ -55,7 +74,17 @@ def cmd_hf(a):
     elif a.hf_cmd == "files":
         out(hf.files(a.repo), True)
     elif a.hf_cmd == "card":
-        print(hf.model_card(a.repo)[: a.max_chars])
+        text = hf.model_card(a.repo)
+        hints = hf.sampling_hints(text)
+        if a.json:
+            out({"repo": a.repo, "chars_total": len(text), "truncated": len(text) > a.max_chars,
+                 "sampling_lines": hints, "card": text[: a.max_chars]}, True)
+        else:
+            print(text[: a.max_chars])
+            if len(text) > a.max_chars:
+                print(f"\n[… card cut at {a.max_chars} of {len(text)} characters: --max-chars to read more]")
+            print("\n--- sampling-related lines found anywhere in the card ---")
+            print("\n".join(hints) or "(none: check the original model's card)")
 
 
 def cmd_fit(a):

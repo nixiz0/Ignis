@@ -123,10 +123,10 @@ def detect_app(base_url: str) -> dict:
 
 
 def think_params(app: str, cfg: dict, remote: bool) -> dict:
-    """Request fields that apply the reasoning setting. Measured on Ollama: only reasoning_effort="none" turns
-    thinking off there (chat_template_kwargs and think=false are ignored by its OpenAI API)."""
+    """Request fields that apply the reasoning setting. Measured on Ollama 0.40 and LM Studio 0.4: only
+    reasoning_effort="none" turns thinking off there (chat_template_kwargs and think=false are ignored)."""
     think, effort = cfg.get("think"), cfg.get("effort")
-    if app == "ollama":
+    if app in ("ollama", "lmstudio"):
         if think == "off":
             return {"reasoning_effort": "none"}
         return {"reasoning_effort": effort} if effort else {}
@@ -138,9 +138,21 @@ def think_params(app: str, cfg: dict, remote: bool) -> dict:
     return p
 
 
-def ollama_loaded(base_url: str, model: str) -> dict | None:
-    """Context length and GPU share Ollama actually used for this model (once it is loaded)."""
+def app_loaded(app: str, base_url: str, model: str) -> dict | None:
+    """What the app actually loaded for this model (once loaded): context length, and the GPU share (Ollama) or
+    the quantization (LM Studio). None when the app does not say."""
     root = base_url.rstrip("/").removesuffix("/v1")
+    if app == "lmstudio":
+        try:
+            ms = _get_json(root + "/api/v0/models").get("data", [])
+        except Exception:
+            return None
+        m = next((x for x in ms if x.get("id") == model), None)
+        if not m:
+            return None
+        return {"context_length": m.get("loaded_context_length"), "quant": m.get("quantization")}
+    if app != "ollama":
+        return None
     try:
         ps = _get_json(root + "/api/ps").get("models", [])
     except Exception:
@@ -173,6 +185,19 @@ def _parse_args(raw) -> dict:
         return {"_raw": str(raw)}
 
 
+def _strict_tools(tools: list[dict]) -> list[dict]:
+    """Same tools, with `properties` always present: LM Studio rejects a parameter-less tool without it (HTTP
+    400), llama.cpp and Ollama accept both. Done at send time so the questions (and their fingerprint) stay as is."""
+    out = []
+    for t in tools:
+        f = t.get("function", {})
+        params = f.get("parameters") or {"type": "object"}
+        if "properties" not in params:
+            t = {**t, "function": {**f, "parameters": {**params, "properties": {}}}}
+        out.append(t)
+    return out
+
+
 def answer(task: dict, client: Client, max_tokens: int, extra: dict) -> dict:
     msgs = tasks.messages(task)
     rec = {"id": task["id"], "category": task["category"], "tokens": 0, "seconds": 0.0, "finish": None,
@@ -180,7 +205,7 @@ def answer(task: dict, client: Client, max_tokens: int, extra: dict) -> dict:
     if task["check"]["type"] == "tools":
         episode = []
         for _ in range(int(task["check"].get("max_steps", 6))):
-            r = client.chat(msgs, max_tokens, tools=task["tools"], **extra)
+            r = client.chat(msgs, max_tokens, tools=_strict_tools(task["tools"]), **extra)
             rec["tokens"] += r.get("completion_tokens", 0)
             rec["seconds"] += r.get("seconds", 0)
             if r.get("error"):
@@ -288,7 +313,8 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
     ts = tasks.select(tier, categories, ids)
     if not ts:
         raise RuntimeError("no questions selected")
-    name = run_name or default_name(cfg, tier, api_model)
+    name = run_name or default_name(cfg, tier if not (ids or categories) else
+                                    "custom-" + tasks_fingerprint(ts)[:6], api_model)
     rdir = sub("runs") / name
     rdir.mkdir(parents=True, exist_ok=True)
     answers_f = rdir / "answers.jsonl"
@@ -302,6 +328,23 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
     todo = [(t, k) for k in range(repeat) for t in ts if (t["id"], k) not in done]
     n_all = len(ts) * repeat
     eprint(f"[{name}] {len(ts)} questions x {repeat} ({n_all - len(todo)} already answered, {len(todo)} to go)")
+
+    if not base_url and cfg.get("model"):
+        from ignis import models
+        cfg["model"] = models.get(cfg["model"])["id"]  # the full id, so a short alias resumes the same run
+    settings = {"model": cfg.get("model"), "api_model": api_model, "think": cfg.get("think"),
+                "effort": cfg.get("effort"), "reasoning_budget": cfg.get("reasoning_budget"),
+                "sampling": cfg.get("sampling") or {}, "max_tokens": max_tokens, "ctx": cfg.get("ctx")}
+    sf = rdir / "settings.json"
+    if done and sf.exists():
+        old_set = json.loads(sf.read_text(encoding="utf-8"))
+        diff = {k: (old_set.get(k), v) for k, v in settings.items() if k in old_set and old_set.get(k) != v}
+        if diff:
+            raise RuntimeError(
+                f"run '{name}' already has answers made with other settings "
+                f"({', '.join(f'{k}: {a} -> {b}' for k, (a, b) in diff.items())}). Resuming would mix them: "
+                f"give this configuration its own --name")
+    sf.write_text(json.dumps(settings, indent=2), encoding="utf-8")
 
     prev = {}
     if done and (rdir / "summary.json").exists():  # resumed run: earlier segments count too
@@ -327,7 +370,7 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
     extra = {}
     s = cfg.get("sampling") or {}
     for k_src, k_dst in (("temp", "temperature"), ("top_p", "top_p"), ("top_k", "top_k"), ("min_p", "min_p"),
-                         ("presence_penalty", "presence_penalty")):
+                         ("presence_penalty", "presence_penalty"), ("repeat_penalty", "repeat_penalty")):
         if k_src in s:
             extra[k_dst] = s[k_src]
     no_think = think_params(app["app"], {"think": "off"}, proc is None)
@@ -349,13 +392,17 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
             speed = speed_test(client, no_think=no_think)
             (rdir / "speed.json").write_text(json.dumps(speed, indent=2))
             eprint(f"[{name}] {speed.get('gen_tok_s')} tok/s writing, {speed.get('prompt_tok_s')} tok/s reading")
-        loaded = ollama_loaded(base_url, client.model) if app["app"] == "ollama" else None
+        loaded = app_loaded(app["app"], base_url, client.model) if proc is None else None
         need = cfg.get("ctx") or 16384
         if loaded and (loaded.get("context_length") or 0) < need:
+            fix = (f"make a variant: `ignis serve ollama --from {client.model} --ctx {need} --sampling ...`, then "
+                   f"`ollama create <name> -f <Modelfile>`" if app["app"] == "ollama" else
+                   f"reload it: `lms load <model> -c {need} --identifier <name>`")
             raise RuntimeError(
-                f"Ollama loaded '{client.model}' with a {loaded.get('context_length')}-token context: long questions "
-                f"would be cut without any error. Make a variant with a {need}-token context: `ignis serve ollama "
-                f"--from {client.model} --ctx {need} --sampling ...`, then `ollama create <name> -f <Modelfile>`")
+                f"{app['app']} loaded '{client.model}' with a {loaded.get('context_length')}-token context: long "
+                f"questions would be cut without any error. Give it {need} tokens: {fix}")
+        if loaded and not quant:
+            quant = loaded.get("quant")
         lock = threading.Lock()
         n_done = n_all - len(todo)
         with ThreadPoolExecutor(max_workers=max(1, cfg.get("parallel", 1))) as pool:
@@ -394,7 +441,8 @@ def run(cfg: dict, tier: str = "quick", categories=None, ids=None, max_tokens: i
         "config": {k: v for k, v in cfg.items() if k != "extra"} | {"extra": cfg.get("extra", []),
                                                                      "max_tokens": max_tokens,
                                                                      "base_url": None if proc else base_url},
-        "model": {k: model_entry[k] for k in ("id", "repo", "quant", "size_bytes", "facts")} if model_entry else
+        "model": ({k: model_entry[k] for k in ("id", "repo", "quant", "size_bytes", "facts")}
+                  | ({"facts": {**model_entry["facts"], "name": family}} if family else {})) if model_entry else
         {"id": api_model or "remote", "quant": quant, "facts": {"name": family} if family else {}},
         "speed": speed, "wall_s": round(wall), "complete": len(recs) == n_all and not aborted["why"],
         "aborted": aborted["why"], "gpu_energy_wh": energy, "segments": prev.get("segments", 0) + 1, "vram_peak_mib": mon.vram_peak_mib(),

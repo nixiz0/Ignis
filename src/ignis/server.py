@@ -100,10 +100,24 @@ def start(cfg: dict, log_path: Path | None = None, wait_s: int = 900) -> subproc
     raise RuntimeError(f"llama-server not ready after {wait_s}s (see {log_path})")
 
 
+def _is_llama_server(pid: int) -> bool:
+    """The saved PID may belong to another program after a reboot: only a llama-server process is ever stopped."""
+    try:
+        if sys.platform == "win32":
+            out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+                                 capture_output=True, text=True, timeout=10).stdout
+        else:
+            out = subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True,
+                                 timeout=10).stdout
+    except Exception:
+        return False
+    return "llama-server" in out.lower()
+
+
 def stop() -> None:
     s = load_state()
     srv = s.get("server")
-    if srv and srv.get("pid"):
+    if srv and srv.get("pid") and _is_llama_server(srv["pid"]):
         pid = srv["pid"]
         try:
             if sys.platform == "win32":
@@ -132,13 +146,13 @@ def launcher(cfg: dict, path: Path) -> Path:
     """Write a double-clickable script that starts the kept model (for the user, after Ignis is done)."""
     cmd = build_cmd(cfg)
     if sys.platform == "win32":
-        path = path.with_suffix(".bat")
+        path = path if path.suffix.lower() == ".bat" else path.with_name(path.name + ".bat")
         line = subprocess.list2cmdline(cmd)
         path.write_text(f"@echo off\r\necho Model: {cfg['model']}  -  open http://127.0.0.1:{cfg.get('port', DEFAULT_PORT)}"
                         f"\r\n{line}\r\npause\r\n", encoding="utf-8")
     else:
         import shlex
-        path = path.with_suffix(".sh")
+        path = path if path.suffix.lower() == ".sh" else path.with_name(path.name + ".sh")
         path.write_text(f"#!/bin/sh\necho 'Model: {cfg['model']} - open http://127.0.0.1:"
                         f"{cfg.get('port', DEFAULT_PORT)}'\nexec {shlex.join(cmd)}\n")
         path.chmod(0o755)
