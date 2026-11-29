@@ -343,10 +343,38 @@ recommendation, its score, speed and run names, the report date, ties and weak s
   everything. With llama.cpp the engine and kept model live in the storage folder (`status` → `storage`): never
   delete it while they use that model. With Ollama / LM Studio the kept model lives in the app; the `hf.co/…`
   download behind the kept `-ctx` variant can be removed with `ollama rm` (the variant keeps the shared data).
+  Removing Ignis itself (and uv, its Python): step 9.
 - Notes → **Setup** (app, kept models with their settings, how to start them, launcher path) and **Next** (what to
   check next time); complete today's journal entry.
 - Finish with a short summary: what is installed, how to start it, where the report is, and when to come back
   (new models come out monthly). Tell them the next session picks up from `my-data/`, with any agent.
+
+### 9. Uninstall (only when the user asks: "uninstall", "remove everything", `/ignis-uninstall`)
+Leave the machine as they want it: as if Ignis had never been there, or with the models they liked kept for daily use.
+- **Inventory first**: `uv run ignis --json status`, notes → **Setup** (what earlier sessions installed, pulled or
+  created, Ollama / LM Studio entries included), then the dry run `uv run ignis --json uninstall`.
+- **One message, one choice per line**, with your recommendation and the space each frees (from the dry run):
+  1. models to keep (ids, size, score from **Results**) — none, or the winner;
+  2. the llama.cpp engine (needed to run a kept model with llama.cpp; not for Ollama / LM Studio);
+  3. their notes and results (`my-data/`: small; a later session starts from them) — `--keep-data`;
+  4. Ollama / LM Studio entries that Ignis sessions pulled or created (from **Setup**), and the apps themselves (the
+     user uninstalls an app in their system settings, as they installed it);
+  5. uv, its Python and its cache (`after` in the dry run): only if Ignis was the reason they were installed (Setup
+     says so); other projects may use them;
+  6. the Ignis folder itself.
+  "Remove everything" → all of it, nothing kept. Files they registered themselves (`left_alone`) are never deleted.
+- **Kept files inside the Ignis folder** (the dry run warns): when the folder goes too, ask where to put them (e.g.
+  a folder in Documents) and pass `--move-kept-to "<folder>"`: they are moved (same drive: instant) and the launchers
+  Ignis wrote are rewritten to the new paths, so they keep working without Ignis, uv or Python.
+- Dry run with their choices (`uninstall --keep <ids> [--keep-data] [--move-kept-to …]`), show `remove`, `keep`,
+  `move` and `freed_gib`, get a clear yes, then the same command with `--apply`. Ollama: `ollama rm <name>` for each
+  listed entry (LM Studio: delete in the app).
+- Then `after`, in its order and only the items they chose: `venv`, `uv cache clean`, `uv python uninstall <ver>`,
+  uv itself (its `command`, or its `note` when it was installed another way), and **the Ignis folder last**, from
+  outside it: tell them to close terminals and editors opened in it, or let them delete it themselves. Run these as
+  plain commands (not `uv run`), one batch, with their yes.
+- If they keep the Ignis folder or `my-data/`, add a journal entry and update **Setup**; otherwise there is nothing to
+  write. End with what is left on the machine (kept models, launcher, apps) and how to start it.
 
 ## Troubleshooting
 - Server exits at start: read the log tail in the error; usually not enough memory → lower `--ctx`, a smaller quant,

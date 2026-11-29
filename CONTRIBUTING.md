@@ -46,6 +46,6 @@ done by the CLI; judgment calls (which models to try, how to explain) belong in 
 
 ## Website
 
-`website/` is the project page (GitHub Pages, deployed by `.github/workflows/pages.yml` once the repository is
-public): plain HTML, CSS and JS, no build step. English is in `index.html`, French in `main.js` under the same
+`website/` is the project page (https://nixiz0.github.io/Ignis/, deployed by `.github/workflows/pages.yml` on
+every push to `website/`): plain HTML, CSS and JS, no build step. English is in `index.html`, French in `main.js` under the same
 `data-i18n` keys: change both. Open `website/index.html` in a browser to preview.

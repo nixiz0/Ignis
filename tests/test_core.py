@@ -268,6 +268,76 @@ class Safety(unittest.TestCase):
         self.assertEqual(st["machine"]["gpu"], ["RTX 5070"])
         self.assertEqual(st["machine"]["last_change"]["changed"]["gpu"]["now"], ["RTX 5070"])
 
+    def test_uninstall_keeps_what_the_user_chose(self):
+        """Dry run first; then only Ignis's own files go, kept files move out of the folder and launchers follow."""
+        import sys
+        from pathlib import Path
+        from ignis import engine, models, server, uninstall
+        from ignis.util import home, load_state, state_tx, sub
+        import tempfile
+        root = Path(self.tmp.name)                    # plays the Ignis folder
+        out_dir = tempfile.TemporaryDirectory(prefix="ignis-kept-")   # a folder outside it
+        self.addCleanup(out_dir.cleanup)
+        kept_dir = Path(out_dir.name) / "kept"
+        exe = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+
+        def model(name):
+            f = sub("models") / "pub__repo" / name
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"x" * 10)
+            return models._register([str(f)], repo="pub/repo", quant="Q4_K_M", downloaded=True)
+
+        def eng(tag):
+            f = sub("engines") / f"llama.cpp-{tag}-cpu" / "bin" / exe
+            f.parent.mkdir(parents=True)
+            f.write_bytes(b"e")
+            return engine.register(f, managed=True, backend="cpu", tag=tag)
+
+        theirs = home() / "my-models" / "Theirs-Q4_K_M.gguf"    # the user's own file, even inside my-data/
+        theirs.parent.mkdir()
+        theirs.write_bytes(b"y")
+        with mock.patch.object(models, "read_metadata", return_value={}), \
+                mock.patch.object(models, "model_facts", return_value={}):
+            a, b = model("A-Q4_K_M.gguf"), model("B-Q4_K_M.gguf")
+            c = models.register_local(str(theirs))
+        e1, e2 = eng("b1"), eng("b2")
+        (sub("downloads") / "x.zip.part").write_bytes(b"p")
+        (home() / "notes.md").write_text("notes", encoding="utf-8")
+        (home() / "README.md").write_text("readme", encoding="utf-8")
+        desk = Path(out_dir.name) / "Desktop"
+        desk.mkdir()
+        with mock.patch.object(server, "_has", return_value=False):
+            la = server.launcher({"model": a["id"], "engine": e1["id"]}, desk / "start-a")
+            lb = server.launcher({"model": b["id"], "engine": e1["id"]}, desk / "start-b")
+            with state_tx() as s:
+                s["launchers"] = {str(la): {"model": a["id"], "engine": e1["id"]},
+                                  str(lb): {"model": b["id"], "engine": e1["id"]}}
+            with mock.patch.object(uninstall, "REPO_DIR", root):
+                with self.assertRaises(SystemExit):
+                    uninstall.uninstall(["nope"], after=False)
+                dry = uninstall.uninstall([a["id"], e1["id"]], after=False)
+                self.assertTrue(Path(b["path"]).exists() and (home() / "notes.md").exists())  # nothing deleted
+                self.assertEqual({(x["kind"], x["id"]) for x in dry["remove"] if x["id"]},
+                                 {("model", b["id"]), ("engine", e2["id"])})
+                self.assertEqual(len(dry["warnings"]), 3)  # 2 kept items inside the Ignis folder, 1 protected folder
+                self.assertEqual([x["id"] for x in dry["left_alone"]], [c["id"]])
+                with self.assertRaises(SystemExit):
+                    uninstall.uninstall([a["id"]], move_to=str(root / "inside"), after=False)
+                res = uninstall.uninstall([a["id"], e1["id"]], move_to=str(kept_dir), apply=True, after=False)
+        self.assertTrue(res["applied"])
+        self.assertTrue(theirs.exists())                                   # the user's own file
+        self.assertFalse(Path(b["path"]).exists() or Path(e2["server"]).exists() or lb.exists())
+        self.assertFalse((home() / "notes.md").exists() or (home() / "downloads").exists())
+        self.assertTrue((home() / "README.md").exists())
+        self.assertFalse((home() / "models").exists())                     # emptied Ignis folders are removed
+        st = load_state()
+        moved_model, moved_server = Path(st["models"][a["id"]]["path"]), Path(st["engines"][e1["id"]]["server"])
+        self.assertTrue(moved_model.exists() and moved_server.exists())
+        self.assertTrue(str(moved_model).startswith(str(kept_dir)))
+        self.assertEqual(set(st["models"]), {a["id"], c["id"]})
+        self.assertFalse(st["models"][a["id"]]["downloaded_by_ignis"])     # now the user's: cleanup never touches it
+        self.assertIn(str(moved_model), la.read_text(encoding="utf-8"))   # the launcher follows the move
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,4 +14,5 @@ agent) starts where the last one stopped instead of from zero. Git ignores this 
 | `state.json`, `config.json` | Ignis | engines and models installed, where big files are stored |
 | `models/`, `engines/` | Ignis | the downloads, unless you chose another disk (`uv run ignis storage D:\ignis`) |
 
-Delete this folder's contents to start over (it deletes models downloaded here too).
+Delete this folder's contents to start over (it deletes models downloaded here too). To remove Ignis but keep some
+models, ask your agent to uninstall (`uv run ignis uninstall`: dry run first, you choose what stays).

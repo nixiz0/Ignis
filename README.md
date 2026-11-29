@@ -113,6 +113,19 @@ Ran it on a "needs reports" machine? Please open an issue with `uv run ignis pro
 - Model-written code runs in a temporary folder with a timeout. That is not a security sandbox: for models from
   unknown sources, use a VM or container.
 
+## Uninstall
+
+Ask your agent ("uninstall Ignis", or `/ignis-uninstall` in Claude Code). It lists everything Ignis put on the
+machine with its size and asks what to keep: the model you liked and the llama.cpp engine (moved out of the folder,
+its launcher still works), your notes and results, uv and its Python. Nothing is deleted before your yes. By hand:
+
+```bash
+uv run ignis uninstall --keep <model id>,<engine id> --move-kept-to "D:\my-models"   # dry run; add --apply
+```
+
+Then, if nothing else uses them: `uv cache clean`, `uv python uninstall <version>`, uninstall uv the way it was
+installed, and delete this folder.
+
 ## Without an agent
 
 Every step is a plain command (add `--json` for machine-readable output); `uv run ignis --help` lists them.
@@ -127,6 +140,7 @@ uv run ignis bench run --model somemodel-q4_k_m --think off --sampling "temp=0.7
 uv run ignis bench run --base-url http://127.0.0.1:11434 --api-model <ollama model> --tier quick   # Ollama
 uv run ignis report                                   # the HTML report
 uv run ignis cleanup --keep somemodel-q4_k_m          # dry run; add --apply to delete
+uv run ignis uninstall                                # everything Ignis installed; dry run, --apply to remove
 ```
 
 ## Contributing

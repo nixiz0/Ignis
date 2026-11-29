@@ -105,6 +105,8 @@
     "faq.5a": "Sur un PC ordinaire, un modèle local est plus petit. Ignis trouve le meilleur pour <i>votre</i> machine et <i>vos</i> tâches, et vous montre exactement où il se situe.",
     "faq.6q": "Que garde-t-il sur moi ?",
     "faq.6a": "Seulement ce qui sert la prochaine fois : vos besoins, votre matériel, les résultats des tests et vos choix, dans de simples fichiers du dossier <code>my-data/</code> sur votre ordinateur. Jamais de mot de passe ni vos documents. Lisez-les, modifiez-les ou supprimez-les quand vous voulez.",
+    "faq.7q": "Comment le désinstaller ?",
+    "faq.7a": "Demandez-le à votre agent (« désinstalle Ignis », ou <code>/ignis-uninstall</code> dans Claude Code). Il liste tout ce qu'Ignis a mis sur votre ordinateur avec la taille, et vous choisissez ce qui reste : le modèle que vous avez aimé (il continue de marcher sans Ignis), vos notes, uv et son Python, ou rien du tout. Rien n'est supprimé sans votre accord.",
     "foot.method": "Méthodologie",
     "foot.lic": "licence MIT",
     "foot.by": "par"

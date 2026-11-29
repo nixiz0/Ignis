@@ -1,5 +1,5 @@
-# Publishes website/ to GitHub Pages. Skipped while the repository is private.
-# Once public: Settings → Pages → Source: "GitHub Actions", then push or run this workflow by hand.
+# Publishes website/ to GitHub Pages (https://nixiz0.github.io/Ignis/). Skipped if the repository is private.
+# Pages source: "GitHub Actions" (Settings → Pages). Runs on each push to website/, or by hand.
 name: Website
 
 on:

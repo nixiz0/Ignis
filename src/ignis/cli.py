@@ -238,6 +238,9 @@ def cmd_serve(a):
     elif a.serve_cmd == "launcher":
         cfg = _config_from_args(a)
         p = server.launcher(cfg, Path(a.output) if a.output else home() / f"start-{a.model}")
+        from ignis.util import state_tx
+        with state_tx() as s:   # remembered so `uninstall` can rewrite it (moved files) or remove it
+            s.setdefault("launchers", {})[str(p.resolve())] = cfg
         out({"launcher": str(p)}, True)
     elif a.serve_cmd == "status":
         out(load_state().get("server"), True)
@@ -314,6 +317,12 @@ def cmd_cleanup(a):
     if not a.apply:
         res["note"] = "dry run: nothing deleted. Re-run with --apply after the user confirmed."
     out(res, True)
+
+
+def cmd_uninstall(a):
+    from ignis import uninstall
+    keep = [k.strip() for k in (a.keep or "").split(",") if k.strip()]
+    out(uninstall.uninstall(keep, keep_data=a.keep_data, move_to=a.move_kept_to, apply=a.apply), True)
 
 
 def cmd_selftest(a):
@@ -475,6 +484,14 @@ def main(argv=None) -> int:
     p.add_argument("--keep", help="comma-separated model ids to keep")
     p.add_argument("--apply", action="store_true", help="really delete (only after the user confirmed)")
     p.set_defaults(fn=cmd_cleanup)
+
+    p = sp.add_parser("uninstall", help="remove what Ignis installed, keep what you choose (dry run by default)")
+    p.add_argument("--keep", help="comma-separated model and engine ids to keep (ids from `status`)")
+    p.add_argument("--keep-data", action="store_true", help="keep notes, journal, results and report (my-data)")
+    p.add_argument("--move-kept-to", help="a folder outside Ignis: kept files inside the Ignis folder move there "
+                                          "(launchers follow), so the Ignis folder can be deleted")
+    p.add_argument("--apply", action="store_true", help="really do it (only after the user confirmed)")
+    p.set_defaults(fn=cmd_uninstall)
 
     p = sp.add_parser("selftest", help="check every question: reference answers pass, wrong answers fail")
     p.add_argument("--only", help="a task id fragment or a file name")
