@@ -30,7 +30,7 @@
     "stats.d": "téléchargement sans votre oui",
     "why.h": "Pourquoi Ignis ?",
     "why.1h": "Les classements ne testent pas votre PC",
-    "why.1p": "Un modèle qui brille sur un GPU de data center peut ramer ou ne pas tenir sur le vôtre. Ignis vérifie avant de télécharger, puis mesure.",
+    "why.1p": "Un modèle qui brille sur un GPU de data center peut ramer ou ne pas tenir sur le vôtre. Ignis vérifie avant de télécharger, y compris la quantité de texte qu'il peut lire d'un coup à pleine vitesse, puis mesure.",
     "why.2h": "Les réglages changent tout",
     "why.2p": "La « réflexion » vaut-elle l'attente ? Un fichier plus léger perd-il quelque chose sur <i>vos</i> tâches ? Ignis répond avec des chiffres et des marges honnêtes.",
     "why.3h": "De nouveaux modèles chaque mois",

@@ -105,6 +105,30 @@ class Stats(unittest.TestCase):
         self.assertEqual(q["n"], 3)
 
 
+class MaxContext(unittest.TestCase):
+    """fit's largest context: whole model in GPU memory, then GPU + RAM, never past the model's trained context."""
+    facts = {"kv_bytes_per_token": 64 * 1024, "context_max": 131072, "moe": False}  # 1 GiB per 16k tokens
+
+    def test_limits(self):
+        from ignis.fit import COMPUTE_OVERHEAD_GIB, GPU_HEADROOM, estimate, max_context
+        budget = {"gpu_memory_gib": 12.0, "ram_gib": 32.0}
+        m = max_context(6 * 2**30, self.facts, budget)
+        free_gib = 12.0 * GPU_HEADROOM - 6 - COMPUTE_OVERHEAD_GIB
+        self.assertEqual(m["fits_gpu"], int(free_gib * 16384) // 1024 * 1024)
+        self.assertEqual(m["gpu_plus_ram"], 131072)  # capped by the model, not by memory
+        self.assertEqual(m["model_max"], 131072)
+        # consistent with the verdict: at fits_gpu it fits, one step above it does not
+        self.assertEqual(estimate(6 * 2**30, self.facts, budget, ctx=m["fits_gpu"])["verdict"], "fits_gpu")
+        self.assertNotEqual(estimate(6 * 2**30, self.facts, budget, ctx=m["fits_gpu"] + 1024)["verdict"], "fits_gpu")
+
+    def test_too_big_and_no_gpu(self):
+        from ignis.fit import max_context
+        self.assertEqual(max_context(20 * 2**30, self.facts, {"gpu_memory_gib": 12.0, "ram_gib": 32.0})["fits_gpu"], 0)
+        m = max_context(6 * 2**30, self.facts, {"gpu_memory_gib": 0, "ram_gib": 16.0})
+        self.assertIsNone(m["fits_gpu"])
+        self.assertEqual(m["gpu_plus_ram"], int((16 - 4 - 6 - 0.8) * 16384) // 1024 * 1024)
+
+
 
 class Safety(unittest.TestCase):
     """Things found by simulated user journeys: each one would silently corrupt results or touch user files."""

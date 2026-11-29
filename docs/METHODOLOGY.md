@@ -65,6 +65,11 @@ An error, a refusal, an empty answer or an answer cut off by the token budget co
 - **Time per question** is the median wall time per answer, thinking included: what you actually wait.
 - **VRAM peak, GPU energy** come from `nvidia-smi` every 2 s (NVIDIA only for now). Energy covers the GPU only.
 - **Placement** (how much of the model sits in GPU memory vs RAM) is read from llama.cpp's log.
+- **Context**: every test runs at the same 16k-token context (the longest question ~5k + up to 8k of answer), on
+  every machine, so scores stay comparable. **Max context in GPU** (report column, `fit` → `max_ctx`) is an
+  *estimate* for daily use: the largest context that keeps the whole model in GPU memory on this machine, from the
+  file size and the context memory per token read in the GGUF header (minus ~8% of VRAM kept free and ~0.8 GiB of
+  compute buffers). It is not measured; speed at that context is not measured either.
 - Close GPU-heavy programs (games, OBS, video editors) before benchmarking; `ignis optimize` lists them.
 
 ## 6. Known limits

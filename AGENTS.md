@@ -187,6 +187,11 @@ strengths, thinking switch, recommended sampling.
   `gpu_plus_ram` (MoE: good; dense: slow), `cpu_only`, `too_big`. `--file` matches any file containing the text
   (case-sensitive); an empty list means no model file matches.
   For Ollama / LM Studio the speed verdict of an MoE spilling to RAM is optimistic (llama.cpp places experts better).
+  `max_ctx` gives, for this machine, the largest context (tokens) with the whole model in GPU memory (`fits_gpu`:
+  fast; 0 = the file alone already spills; null = no GPU), the largest that fits in GPU + RAM (`gpu_plus_ram`:
+  slower, and not measured) and the model's own limit (`model_max`). Tell the user what it means for their texts
+  (~2,000 tokens ≈ 3 pages): "this one reads ~36k tokens (~50 pages) at full speed"; their need above `fits_gpu` →
+  say so, and offer a smaller quant or model. Estimates: the benchmark ran at 16k.
 - Sampling and thinking switch: `uv run ignis --json hf card <repo>` returns `sampling_lines` found anywhere in the
   card (cards often put them far down); no lines → read the original lab's card. Several presets for one mode
   (e.g. "general" and "precise coding") → use the general one, the same kind for every model compared.
@@ -311,7 +316,10 @@ recommendation, its score, speed and run names, the report date, ties and weak s
 ### 8. Keep, set up, clean up
 - Ask which models to keep (suggest the winner + the fast alternative; `profile --keep <n>`). Context for daily use
   = their need from step 1; check it first (the benchmark measured at 16k): `uv run ignis --json fit --model <id>
-  --ctx <N>` (llama.cpp), or `fit --repo <repo> --file <quant> --ctx <N>` (Ollama / LM Studio).
+  --ctx <N>` (llama.cpp), or `fit --repo <repo> --file <quant> --ctx <N>` (Ollama / LM Studio). Its `max_ctx.fits_gpu`
+  is the most they get at full speed: no stated need → offer that (rounded down, e.g. 32768), not more; a need above
+  it → explain the trade-off (slower once it spills to RAM) and let them choose. The report's "Max context in GPU"
+  column shows it per configuration.
 - Set up for daily use:
   - **llama.cpp**: `uv run ignis --json serve launcher --model <id> --think … --sampling "…" --ctx <N> --output
     <their Desktop>/start-<name>` writes a double-clickable script (find the real Desktop folder: it may be inside

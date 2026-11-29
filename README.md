@@ -12,7 +12,8 @@ a fake model), not a real result.</sub>
 ## What you get
 
 - **The right model for your PC**: Ignis reads your graphics card, memory and disk, finds the newest open-weight
-  models, and checks what fits **before** downloading anything.
+  models, and checks what fits **before** downloading anything, including how much text each one can read at once
+  at full speed on your machine.
 - **Proof, not hype**: every candidate answers 124 original questions (code, SQL, tools, extraction, summaries,
   reasoning, long documents, other languages), 3 times each and averaged, in the app you will really use:
   **llama.cpp, Ollama or LM Studio**.

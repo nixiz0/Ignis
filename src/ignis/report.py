@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ignis import __version__, compare, stats
+from ignis.fit import max_context
 from ignis.tasks import CATEGORIES, load_all
 from ignis.util import home, load_state, sub
 
@@ -42,6 +43,8 @@ T = {
         "unsure": "to confirm", "unsure_tip": "Lower score than the best, but too few questions to show the gap is "
         "real. Run the full tier or more runs (--repeat 5) to settle it.",
         "few": "Few questions: run the full tier and/or more runs (--repeat 5) to narrow the ranges.",
+        "max_ctx": "Max context in GPU", "max_ctx_tip": "Largest context that keeps the whole model in GPU memory "
+        "on this machine (an estimate from the file; 0 = the model alone already spills to RAM). Tests ran at 16k.",
         "runs": "Runs", "runs_avg": "average of {n} runs per question",
         "runs_mixed": "{lo}–{hi} runs per question depending on the model: compare with care",
         "runs_one": "1 run per question: a first look, luck can still decide a question",
@@ -89,6 +92,9 @@ T = {
         "prouver que l'écart est réel. Lance le test complet ou plus de passages (--repeat 5) pour trancher.",
         "few": "Peu de questions : lance le test complet et/ou plus de passages (--repeat 5) pour resserrer les "
         "fourchettes.",
+        "max_ctx": "Contexte max dans la carte", "max_ctx_tip": "Plus grand contexte qui garde tout le modèle dans "
+        "la mémoire de la carte graphique sur cette machine (estimation à partir du fichier ; 0 = le modèle seul "
+        "déborde déjà en RAM). Les tests ont tourné à 16k.",
         "runs": "Passages", "runs_avg": "moyenne de {n} passages par question",
         "runs_mixed": "{lo} à {hi} passages par question selon le modèle : comparer avec prudence",
         "runs_one": "1 seul passage par question : un premier aperçu, le hasard peut encore décider d'une question",
@@ -278,6 +284,16 @@ def heat_cell(rate) -> str:
     return f'<td class="heat" style="background:{c};color:{ink}">{rate:.0%}</td>'
 
 
+def gpu_max_ctx(run: dict) -> int | None:
+    """Largest context that keeps this run's model entirely in GPU memory on the machine it ran on (estimate)."""
+    m = run.get("model") or {}
+    budget = (run.get("hardware") or {}).get("budget") or {}
+    facts = m.get("facts") or {}
+    if not (m.get("size_bytes") and facts.get("kv_bytes_per_token") and budget.get("gpu_memory_gib")):
+        return None
+    return max_context(m["size_bytes"], facts, budget, run.get("config", {}).get("parallel") or 1)["fits_gpu"]
+
+
 def board(runs: list[dict], t: dict, cats: list[str], catname: dict) -> str:
     rows = []
     for i, r in enumerate(sorted(runs, key=lambda r: -(r["score"] or 0)), 1):
@@ -291,6 +307,7 @@ def board(runs: list[dict], t: dict, cats: list[str], catname: dict) -> str:
         vram = r.get("vram_peak_mib")
         energy = r.get("gpu_energy_wh")
         mq = r.get("median_s_per_question")
+        mc = gpu_max_ctx(r)
 
         def num(v, shown):
             return f'<td class="num" data-v="{v or 0}">{shown if v else "—"}</td>'
@@ -302,12 +319,14 @@ def board(runs: list[dict], t: dict, cats: list[str], catname: dict) -> str:
             f'<td class="num" data-v="{r.get("repeats") or 0}">×{r.get("repeats") or "?"}</td>'
             + num(sp, sp) + num(mq, mq)
             + num(vram, f"{(vram or 0) / 1024:.1f}") + num(size, f"{(size or 0) / 2**30:.1f}")
+            + (f'<td class="num" data-v="{mc}">{mc // 1024}k</td>' if mc is not None else '<td class="na">—</td>')
             + f'<td class="num">{r["cut_off"]}</td>' + num(energy, energy) + "</tr>")
     head = (f'<tr><th>#</th><th>{t["model"]}</th><th class="sort">{t["score"]}</th><th>{t["ci"]}</th>'
             f'<th>{t["passed"]}</th><th class="sort">{t["runs"]}</th>'
             f'<th class="sort">{t["speed"]}<small>{t["tok_s"]}</small></th>'
             f'<th class="sort">{t["per_q"]}<small>{t["s"]}</small></th><th class="sort">{t["vram"]}<small>{t["gib"]}</small></th>'
-            f'<th class="sort">{t["size"]}<small>{t["gib"]}</small></th><th>{t["cut"]}</th>'
+            f'<th class="sort">{t["size"]}<small>{t["gib"]}</small></th>'
+            f'<th class="sort" title="{e(t["max_ctx_tip"])}">{t["max_ctx"]}<small>tokens</small></th><th>{t["cut"]}</th>'
             f'<th>{t["energy"]}<small>{t["wh"]}</small></th></tr>')
     table = f'<div class="scroll"><table class="board">{head}{"".join(rows)}</table></div>'
     # category heatmap
