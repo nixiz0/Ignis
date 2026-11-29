@@ -128,9 +128,13 @@ Second message, only if needed: the app table. Details:
   underneath. Already using an app, or heard of one and like the idea → that app. No preference → Ollama for a
   beginner, llama.cpp for speed / brand-new or very big models / long context.
 - **Time** for testing. How many models to keep is asked at the end (step 8).
+- **Repeats**: by default each question is answered **3 times** and averaged (`--repeat 3`): answers vary randomly
+  from one run to the next, and one run alone can surprise. Say it costs 3× the test time, and ask once whether
+  they want 3 (recommended), more (5 for a close final), or 1 (a first quick look when time is short).
 - **Fast lane**: "I don't know / do as you like" → use defaults and say them (general use, the app they mentioned
-  or Ollama, quick tier, thinking off, keep 1). Little time (under ~1 h) → 1–2 searches in step 3, skip "info"
-  findings in step 2, one safe model plus at most one alternative (no extra baseline), thinking off; give the
+  or Ollama, quick tier, thinking off, 3 repeats, keep 1). Little time (under ~1 h) → 1–2 searches in step 3, skip
+  "info" findings in step 2, one safe model plus at most one alternative (no extra baseline), thinking off,
+  `--repeat 1` (say so: a first look, to be repeated later on the same `--name`); give the
   real wall time including downloads up front; or install the safe model now and test later.
 
 Record it: `uv run ignis --json profile --lang <en|fr> --weights "<all 11 categories>" --notes "<their words>"`
@@ -243,9 +247,9 @@ entries): a later session needs that list to set up or clean up.
 
 ### 6. The trial by fire (benchmark)
 **Estimate first, from a measurement**: `uv run ignis --json bench speed --model <id>` (Ollama / LM Studio: add
-`--base-url …` and give the app's model name as `--model`). Time per configuration ≈ questions × tokens per answer
-÷ `gen_tok_s` (plan ~400 tokens per answer with thinking off, ~3,000 with thinking on; quick = 41 questions,
-full = 124). Say it as an estimate and get a yes for anything long.
+`--base-url …` and give the app's model name as `--model`). Time per configuration ≈ questions × repeats × tokens
+per answer ÷ `gen_tok_s` (plan ~400 tokens per answer with thinking off, ~3,000 with thinking on; quick = 41
+questions, full = 124; 3 repeats by default). Say it as an estimate and get a yes for anything long.
 
 Then, for each configuration, the **quick** tier first, on the chosen app:
 ```
@@ -271,12 +275,13 @@ uv run ignis --json bench run --base-url http://127.0.0.1:11434 --api-model <nam
   Ask the user not to game or edit video during tests (it skews speed and can run out of memory).
 - **Names**: a run resumes when the same `--name` is used again (after an interruption, same command = same name).
   Ignis refuses to resume with different settings. A re-test months later, or a new app/engine version, gets a new
-  `--name` (e.g. `…-2027-01`).
+  `--name` (e.g. `…-2027-01`). `--repeat` is not a setting: the same command with a higher `--repeat` adds only the
+  missing repeats to a finished run (e.g. a `--repeat 1` first look brought to 3 later).
 - **Interrupting** ("I need to shut down"): stop the background job you started (its process), then
   `uv run ignis serve stop` (llama.cpp) or `ollama stop <name>` / `lms unload <name>`; answers so far are saved.
   Put it under **Next** in the notes. Next time (any session, any agent): `status` lists it in `interrupted_runs`
   with its `resume` command (`uv run ignis …`); run that, and it continues where it stopped.
-- Then the **full** tier (`--tier full`) for the 2–3 best if time allows; `--repeat 2..3` for finalists or studies.
+- Then the **full** tier (`--tier full`) for the 2–3 best if time allows; `--repeat 5` for a close final.
 - Writing quality (full tier, or the targeted writing run of step 1): `uv run ignis --json judge export`, grade
   each anonymized answer in the `blind.json` it points to, 1–5 against its rubric, **without opening key.json**,
   fill `scores.json`, then `judge import <scores.json>`. Reported separately from verified scores.

@@ -437,8 +437,9 @@ def main(argv=None) -> int:
     x.add_argument("--api-model", help="model name to send to that server")
     x.add_argument("--quant", help="with --base-url: the quantization served (e.g. Q4_K_M), for studies")
     x.add_argument("--family", help="with --base-url: the base model name (e.g. 'Qwen3 8B'), groups runs in studies")
-    x.add_argument("--repeat", type=int, default=1,
-                   help="answer each question N times (separates real differences from sampling luck)")
+    x.add_argument("--repeat", type=int, default=3,
+                   help="answer each question N times and average (default 3: smooths sampling luck); "
+                        "raising it on an existing run adds only the missing repeats")
     x = bs.add_parser("speed")
     _add_server_args(x, model_required=False)
     x.add_argument("--base-url")

@@ -60,7 +60,7 @@ def main(out: str) -> None:
         srv, url = fake_server.serve(decide=decide, tokens=lambda t, n=tokens: n,
                                      tok_s=tok_s, latency=lambda t, n=tokens, s=tok_s: n / s)
         try:
-            bench.run({"think": think, "parallel": 8, "label": label}, tier="quick", base_url=url,
+            bench.run({"think": think, "parallel": 8, "label": label}, tier="quick", base_url=url, repeat=3,
                       api_model="example-8b", quant=quant, family="Example 8B (illustrative data)",
                       run_name=f"example-{quant.lower()}-think-{think}")
         finally:

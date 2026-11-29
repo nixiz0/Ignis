@@ -40,11 +40,17 @@ T = {
         "routing_sub": "For each task: the fastest configuration that is not measurably worse than the best one.",
         "task": "Task", "pick": "Recommended", "best_cfg": "Best score", "same": "same", "pts": "pts",
         "unsure": "to confirm", "unsure_tip": "Lower score than the best, but too few questions to show the gap is "
-        "real. Run the full tier or --repeat to settle it.",
-        "few": "Few questions: run the full tier and/or --repeat 2-3 to narrow the ranges.",
+        "real. Run the full tier or more runs (--repeat 5) to settle it.",
+        "few": "Few questions: run the full tier and/or more runs (--repeat 5) to narrow the ranges.",
+        "runs": "Runs", "runs_avg": "average of {n} runs per question",
+        "runs_mixed": "{lo}–{hi} runs per question depending on the model: compare with care",
+        "runs_one": "1 run per question: a first look, luck can still decide a question",
         "method_body": [
             "<b>Score</b> = average of the category pass rates, so every skill counts the same. "
             "Each question is graded by a program (tests run, JSON compared, constraints checked): no model grades another.",
+            "<b>Runs</b>: each question is answered several times (3 by default) and its score is the average "
+            "(passed 2 times out of 3 = 0.67). Answers vary randomly from one run to the next: averaging smooths "
+            "out luck. <b>Passed</b> adds up these averages; in the question grid, “2/3” means passed in 2 runs of 3.",
             "<b>95% range</b>: with few questions, luck matters. If two ranges overlap a lot, the models are probably "
             "just as good. The comparison between two models uses a paired test on the same questions (McNemar): "
             "“clearly ahead” means p &lt; 0.05.",
@@ -80,12 +86,20 @@ T = {
         "que la meilleure.",
         "task": "Tâche", "pick": "Recommandée", "best_cfg": "Meilleur score", "same": "idem", "pts": "pts",
         "unsure": "à confirmer", "unsure_tip": "Score plus bas que le meilleur, mais trop peu de questions pour "
-        "prouver que l'écart est réel. Lance le test complet ou --repeat pour trancher.",
-        "few": "Peu de questions : lance le test complet et/ou --repeat 2-3 pour resserrer les fourchettes.",
+        "prouver que l'écart est réel. Lance le test complet ou plus de passages (--repeat 5) pour trancher.",
+        "few": "Peu de questions : lance le test complet et/ou plus de passages (--repeat 5) pour resserrer les "
+        "fourchettes.",
+        "runs": "Passages", "runs_avg": "moyenne de {n} passages par question",
+        "runs_mixed": "{lo} à {hi} passages par question selon le modèle : comparer avec prudence",
+        "runs_one": "1 seul passage par question : un premier aperçu, le hasard peut encore décider d'une question",
         "method_body": [
             "<b>Score</b> = moyenne des taux de réussite par catégorie : chaque compétence compte autant. "
             "Chaque question est corrigée par un programme (tests exécutés, JSON comparé, contraintes vérifiées) : "
             "aucun modèle n'en note un autre.",
+            "<b>Passages</b> : chaque question est posée plusieurs fois (3 par défaut) et son score est la moyenne "
+            "(réussie 2 fois sur 3 = 0,67). Les réponses varient au hasard d'un passage à l'autre : la moyenne lisse "
+            "la chance. <b>Réussies</b> additionne ces moyennes ; dans la grille des questions, « 2/3 » veut dire "
+            "réussie à 2 passages sur 3.",
             "<b>Fourchette 95 %</b> : avec peu de questions, la chance compte. Si deux fourchettes se chevauchent "
             "beaucoup, les modèles se valent probablement. La comparaison entre deux modèles utilise un test apparié "
             "sur les mêmes questions (McNemar) : « nettement devant » veut dire p &lt; 0,05.",
@@ -284,12 +298,14 @@ def board(runs: list[dict], t: dict, cats: list[str], catname: dict) -> str:
         rows.append(
             f'<tr><td class="num">{i}</td><td class="model">{e(label(r, t))}{warn}</td>'
             f'<td class="num strong" data-v="{r["score"] or 0}">{(r["score"] or 0):.0%}</td><td>{ci}</td>'
-            f'<td class="num">{r["passed"]}/{r["total"]}</td>'
+            f'<td class="num">{r["passed"]:g}/{r["total"]}</td>'
+            f'<td class="num" data-v="{r.get("repeats") or 0}">×{r.get("repeats") or "?"}</td>'
             + num(sp, sp) + num(mq, mq)
             + num(vram, f"{(vram or 0) / 1024:.1f}") + num(size, f"{(size or 0) / 2**30:.1f}")
             + f'<td class="num">{r["cut_off"]}</td>' + num(energy, energy) + "</tr>")
     head = (f'<tr><th>#</th><th>{t["model"]}</th><th class="sort">{t["score"]}</th><th>{t["ci"]}</th>'
-            f'<th>{t["passed"]}</th><th class="sort">{t["speed"]}<small>{t["tok_s"]}</small></th>'
+            f'<th>{t["passed"]}</th><th class="sort">{t["runs"]}</th>'
+            f'<th class="sort">{t["speed"]}<small>{t["tok_s"]}</small></th>'
             f'<th class="sort">{t["per_q"]}<small>{t["s"]}</small></th><th class="sort">{t["vram"]}<small>{t["gib"]}</small></th>'
             f'<th class="sort">{t["size"]}<small>{t["gib"]}</small></th><th>{t["cut"]}</th>'
             f'<th>{t["energy"]}<small>{t["wh"]}</small></th></tr>')
@@ -601,7 +617,11 @@ def build(open_browser: bool = True, lang: str | None = None) -> Path:
         cats = [c for c in CATEGORIES if c != "writing" and any((r["categories"].get(c) or {}).get("total") for r in tr)]
         fps = sorted({r.get("questions_fingerprint") for r in tr})
         note = f' <span class="tag">{t["version"]}: {", ".join(map(str, fps))}</span>' if len(fps) > 1 else ""
-        parts.append(f'<section><h2>{t["board"]} — {tname}{note}</h2>{board(tr, t, cats, catname)}')
+        reps = sorted({r.get("repeats") or 1 for r in tr})
+        runs_note = (t["runs_mixed"].format(lo=reps[0], hi=reps[-1]) if len(reps) > 1 else
+                     t["runs_one"] if reps == [1] else t["runs_avg"].format(n=reps[0]))
+        parts.append(f'<section><h2>{t["board"]} — {tname}{note}</h2><p class="sub">{e(runs_note)}</p>'
+                     f'{board(tr, t, cats, catname)}')
         svg = scatter_svg([r for r in tr if r["complete"]], t)
         if svg:
             parts.append(f'<h3>{t["chart"]}</h3><p class="sub">{t["chart_sub"]}</p>{svg}')

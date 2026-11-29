@@ -14,7 +14,8 @@ a fake model), not a real result.</sub>
 - **The right model for your PC**: Ignis reads your graphics card, memory and disk, finds the newest open-weight
   models, and checks what fits **before** downloading anything.
 - **Proof, not hype**: every candidate answers 124 original questions (code, SQL, tools, extraction, summaries,
-  reasoning, long documents, other languages) in the app you will really use: **llama.cpp, Ollama or LM Studio**.
+  reasoning, long documents, other languages), 3 times each and averaged, in the app you will really use:
+  **llama.cpp, Ollama or LM Studio**.
 - **Answers to the real questions**: is "thinking" mode worth the wait? Does a smaller quantization lose anything
   *on your tasks*? Which setting for which task? With honest 95% ranges ("no measurable difference" when that's true).
 - **A clean finish**: the winner set up for daily use, everything else deleted (with your yes).
@@ -79,7 +80,9 @@ machine's speed and gives you an estimate before anything long starts.
 **Why trust it**: the questions are original (in no public dataset, so not memorized), graded by programs (code and
 SQL run, JSON compared field by field, tool calls in a scripted environment), and every question ships with a
 reference answer that must pass and wrong answers that must fail (`ignis selftest`, CI on Windows, Linux, macOS).
-Comparisons are paired on the same questions with 95% intervals. Details: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
+Each question is asked 3 times by default and its score is the average, so one lucky or unlucky answer decides
+nothing (the report shows how many runs each score averages). Comparisons are paired on the same questions with
+95% intervals. Details: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 **Not measured**: PDF/RAG pipelines, images, whole-project coding, documents much longer than ~10 pages. The agent
 tells you when your main need falls there.

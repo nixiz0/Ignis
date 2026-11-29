@@ -45,7 +45,7 @@
     "how.2p": "Les modèles les plus récents, les vrais fichiers, la place vérifiée à distance. 2 à 6 configurations, avec tailles et durée.",
     "how.2r": "valider",
     "how.3h": "Tester",
-    "how.3p": "Chaque configuration répond aux questions dans l'appli que vous avez choisie. La progression est affichée.",
+    "how.3p": "Chaque configuration répond 3 fois à chaque question dans l'appli que vous avez choisie ; le score est la moyenne. La progression est affichée.",
     "how.3r": "attendre",
     "how.4h": "Garder",
     "how.4p": "Un rapport visuel expliqué simplement. Le gagnant prêt à l'emploi, le reste supprimé.",

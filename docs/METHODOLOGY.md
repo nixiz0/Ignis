@@ -36,7 +36,10 @@ An error, a refusal, an empty answer or an answer cut off by the token budget co
 
 ## 3. Scores
 
-- **Question score** = pass rate over repeats (`--repeat N`; 1 by default).
+- **Question score** = pass rate over repeats (`--repeat N`; 3 by default, so one lucky or unlucky answer does not
+  decide a question): passed in 2 runs of 3 = 0.67. The report shows the number of runs per configuration
+  ("Runs" column, a note above each leaderboard) and "2/3" in the question grid. Raising `--repeat` on an existing run
+  (same command, same `--name`) adds only the missing runs.
 - **Category score** = mean of its question scores.
 - **Overall score** = mean of the category scores, so a category with many questions does not dominate.
 - **95% interval** = bootstrap over questions (2,000 resamples, fixed seed): resample the questions, recompute the
@@ -67,8 +70,9 @@ An error, a refusal, an empty answer or an answer cut off by the token budget co
 ## 6. Known limits
 
 - **Sample size.** Dozens of questions, not thousands. Per-category conclusions on the quick tier are fragile; the
-  report says so. Use the full tier and `--repeat` for decisions that matter.
-- **Randomness.** At the recommended temperatures, answers vary between runs. Repeats measure it.
+  report says so. Use the full tier for decisions that matter.
+- **Randomness.** At the recommended temperatures, answers vary between runs. Repeats (3 by default) average it out;
+  they do not replace more questions: the 95% interval still comes from the number of questions.
 - **Settings.** Results hold for the sampling, context and llama.cpp build used (all saved in each run's
   `summary.json`). Use each model card's recommended settings for a fair comparison.
 - **Code execution.** Model-written code runs locally in a temp folder with a timeout and isolated Python. That is

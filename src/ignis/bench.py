@@ -521,7 +521,8 @@ def speed_only(cfg: dict, base_url: str | None = None) -> dict:
 
 def short(s: dict) -> dict:
     return {"run": s["name"], "complete": s["complete"], "aborted": s["aborted"],
-            "score": s["score"], "passed": f"{s['passed']}/{s['total']}", "ci95": s["ci95"],
+            "score": s["score"], "passed": f"{s['passed']}/{s['total']}", "repeats": s.get("repeats"),
+            "ci95": s["ci95"],
             "by_category": {k: f"{v['passed']}/{v['total']}" for k, v in s["categories"].items() if v["total"]},
             "speed_tok_s": (s.get("speed") or {}).get("gen_tok_s"), "median_s_per_question": s["median_s_per_question"],
             "cut_off": s["cut_off"], "errors": s["errors"], "wall_min": round(s["wall_s"] / 60, 1),
